@@ -1300,5 +1300,56 @@
     },
     "tool_use_id": "toolu_01RZYW5AoWp8YUTJaYEQf55e",
     "duration_ms": 11
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "2e2b5149-a5bb-40e4-ba79-d322dec0eda1",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "cd /Users/jbwashington/Developer/projects/passwordless-auth\nfor p in core storage-sql email email-smtp react gateway cli; do\n  cp LICENSE packages/$p/LICENSE\ndone\necho \"copied LICENSE into all 7 packages\"\necho \"=== verify core tarball now includes LICENSE ===\"\ncd packages/core && npm pack --dry-run 2>&1 | grep -iE 'license|readme|package.json' ",
+      "description": "Copy AGPL LICENSE into each package for tarball inclusion"
+    },
+    "tool_response": {
+      "stdout": "copied LICENSE into all 7 packages\n=== verify core tarball now includes LICENSE ===\nnpm notice 34.5kB LICENSE\nnpm notice 2.6kB README.md\nnpm notice 1.5kB package.json",
+      "stderr": "",
+      "interrupted": false,
+      "isImage": false,
+      "noOutputExpected": false
+    },
+    "tool_use_id": "toolu_01Pkek99DVoT4BxJPoZzSFQ5",
+    "duration_ms": 658
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "2e2b5149-a5bb-40e4-ba79-d322dec0eda1",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/scripts/publish.sh",
+      "content": "#!/usr/bin/env bash\n# Publish all @ligma/* packages to npm, in dependency order.\n# Uses `bun publish` because it rewrites workspace:* -> real versions (npm won't).\n# Requires: `npm login` (or an NPM_TOKEN in ~/.npmrc) and the `ligma` npm org.\nset -euo pipefail\n\ncd \"$(dirname \"$0\")/..\"\n\n# Fresh build so dist/ is current (dist is gitignored; files:[\"dist\"] ships it).\nfor p in core storage-sql email email-smtp react gateway cli; do\n  ( cd \"packages/$p\" && bunx tsup >/dev/null && [ \"$p\" = \"gateway\" ] && bun run build:client >/dev/null || true )\ndone\n\n# Dependency order: core first, then adapters/react, then gateway, then cli.\nORDER=\"core storage-sql email email-smtp react gateway cli\"\n\nfor p in $ORDER; do\n  echo \"\u2500\u2500 publishing @ligma/$p \u2500\u2500\"\n  ( cd \"packages/$p\" && bun publish --access public \"$@\" )\ndone\n\necho \"\u2713 all @ligma/* packages published\"\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/scripts/publish.sh",
+      "content": "#!/usr/bin/env bash\n# Publish all @ligma/* packages to npm, in dependency order.\n# Uses `bun publish` because it rewrites workspace:* -> real versions (npm won't).\n# Requires: `npm login` (or an NPM_TOKEN in ~/.npmrc) and the `ligma` npm org.\nset -euo pipefail\n\ncd \"$(dirname \"$0\")/..\"\n\n# Fresh build so dist/ is current (dist is gitignored; files:[\"dist\"] ships it).\nfor p in core storage-sql email email-smtp react gateway cli; do\n  ( cd \"packages/$p\" && bunx tsup >/dev/null && [ \"$p\" = \"gateway\" ] && bun run build:client >/dev/null || true )\ndone\n\n# Dependency order: core first, then adapters/react, then gateway, then cli.\nORDER=\"core storage-sql email email-smtp react gateway cli\"\n\nfor p in $ORDER; do\n  echo \"\u2500\u2500 publishing @ligma/$p \u2500\u2500\"\n  ( cd \"packages/$p\" && bun publish --access public \"$@\" )\ndone\n\necho \"\u2713 all @ligma/* packages published\"\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_01PMz25EZV3JQasGaf6cW5nP",
+    "duration_ms": 22
   }
 ]
