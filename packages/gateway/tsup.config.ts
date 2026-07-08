@@ -10,5 +10,5 @@ export default defineConfig({
   clean: true,
   target: "es2022",
   platform: "node",
-  external: ["@passwordless-auth/core", "jose"],
+  external: ["@fullstacktechnyc/passwordless-core", "jose"],
 });

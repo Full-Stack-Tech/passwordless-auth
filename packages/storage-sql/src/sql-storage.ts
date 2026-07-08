@@ -6,7 +6,7 @@ import type {
   TotpSecret,
   User,
   Verification,
-} from "@passwordless-auth/core";
+} from "@fullstacktechnyc/passwordless-core";
 import type { SqlDriver } from "./drivers.js";
 import { SCHEMA_STATEMENTS } from "./schema.js";
 

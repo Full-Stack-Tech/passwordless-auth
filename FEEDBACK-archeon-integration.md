@@ -85,7 +85,7 @@ packages (not a single pnpm/bun workspace), TypeScript treats the two
 
 **Suggestion:** either have `storage-sql` re-export a `StorageAdapter`-typed
 factory, accept storage through a generic on `createAuth`, or document that
-consumers should dedupe `@passwordless-auth/core` (single version) — otherwise
+consumers should dedupe `@fullstacktechnyc/passwordless-core` (single version) — otherwise
 every non-workspace consumer hits this.
 
 ### 5. `dist` imports `otpauth` / `@simplewebauthn/server` by bare specifier
@@ -154,7 +154,7 @@ table would help.
 - **No git history / tags yet** → we vendored a pinned `dist`. Cutting a real
   **commit + semver tag** (even publishing to GitHub Packages) would let consumers
   pin a version instead of vendoring, and would fix #5 (hoisting) for free.
-- The `@passwordless-auth/*` scope is still a placeholder (README notes it) — worth
+- The `@fullstacktechnyc/passwordless-*` scope is still a placeholder (README notes it) — worth
   settling the name before anyone builds against it.
 - A `CHANGELOG` + a one-page "Cloudflare Workers quickstart" (D1 storage +
   Email Sending + wrangler config) would have saved us most of the exploration.

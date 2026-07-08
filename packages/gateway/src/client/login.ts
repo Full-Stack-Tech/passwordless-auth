@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { createClient } from "@passwordless-auth/react/client";
+import { createClient } from "@fullstacktechnyc/passwordless-react/client";
 
 // Browser logic for the gateway login page. Bundled to dist/login.js and served
 // at /_pa/login.js. Handles the `rd` (return-destination) round-trip, including

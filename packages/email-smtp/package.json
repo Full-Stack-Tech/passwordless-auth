@@ -1,7 +1,7 @@
 {
-  "name": "@passwordless-auth/email-smtp",
+  "name": "@fullstacktechnyc/passwordless-email-smtp",
   "version": "0.1.0",
-  "description": "SMTP email adapter for @passwordless-auth/core (nodemailer). Node-only — kept separate so nodemailer never enters an edge bundle.",
+  "description": "SMTP email adapter for @fullstacktechnyc/passwordless-core (nodemailer). Node-only — kept separate so nodemailer never enters an edge bundle.",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "main": "./dist/index.js",
@@ -23,10 +23,10 @@
     "nodemailer": "^6.9.16"
   },
   "peerDependencies": {
-    "@passwordless-auth/core": "workspace:*"
+    "@fullstacktechnyc/passwordless-core": "workspace:*"
   },
   "devDependencies": {
-    "@passwordless-auth/core": "workspace:*",
+    "@fullstacktechnyc/passwordless-core": "workspace:*",
     "@types/node": "^22.10.2",
     "@types/nodemailer": "^6.4.17",
     "tsup": "^8.3.5",

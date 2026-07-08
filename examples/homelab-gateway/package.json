@@ -7,9 +7,9 @@
     "start": "node server.mjs"
   },
   "dependencies": {
-    "@passwordless-auth/core": "workspace:*",
-    "@passwordless-auth/email": "workspace:*",
-    "@passwordless-auth/gateway": "workspace:*",
-    "@passwordless-auth/storage-sql": "workspace:*"
+    "@fullstacktechnyc/passwordless-core": "workspace:*",
+    "@fullstacktechnyc/passwordless-email": "workspace:*",
+    "@fullstacktechnyc/passwordless-gateway": "workspace:*",
+    "@fullstacktechnyc/passwordless-storage-sql": "workspace:*"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@passwordless-auth/cli",
+  "name": "@fullstacktechnyc/passwordless-cli",
   "version": "0.1.0",
   "description": "Scaffold passwordless auth into a project: generate wiring, a signing secret, and the SQL schema.",
   "license": "AGPL-3.0-or-later",
@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@passwordless-auth/storage-sql": "workspace:*"
+    "@fullstacktechnyc/passwordless-storage-sql": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

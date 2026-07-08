@@ -32,7 +32,7 @@ does not degrade service for others.
 
 ## Scope
 
-In scope: the `@passwordless-auth/*` packages in this repository (core, storage, email,
+In scope: the `@fullstacktechnyc/passwordless-*` packages in this repository (core, storage, email,
 react, gateway, cli) and the example apps as they demonstrate integration.
 
 Out of scope: vulnerabilities in third-party dependencies (report those upstream;

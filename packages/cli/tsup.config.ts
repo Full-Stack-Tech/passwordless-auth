@@ -7,6 +7,6 @@ export default defineConfig({
   clean: true,
   target: "es2022",
   platform: "node",
-  external: ["@passwordless-auth/storage-sql"],
+  external: ["@fullstacktechnyc/passwordless-storage-sql"],
   banner: { js: "#!/usr/bin/env node" },
 });

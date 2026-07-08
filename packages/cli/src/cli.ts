@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { existsSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { SCHEMA } from "@passwordless-auth/storage-sql";
+import { SCHEMA } from "@fullstacktechnyc/passwordless-storage-sql";
 import { authModule, nextSteps, type Email, type Recipe, type Storage, type Target } from "./templates.js";
 
 // passwordless-auth — a tiny, dependency-light CLI to scaffold auth into a

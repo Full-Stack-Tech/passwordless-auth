@@ -1,5 +1,5 @@
 {
-  "name": "@passwordless-auth/gateway",
+  "name": "@fullstacktechnyc/passwordless-gateway",
   "version": "0.1.0",
   "description": "Passwordless forward-auth gateway for Caddy / nginx / Traefik. Protect any self-hosted service with passkeys + magic links — zero per-service code.",
   "license": "AGPL-3.0-or-later",
@@ -24,12 +24,12 @@
     "jose": "^5.9.6"
   },
   "peerDependencies": {
-    "@passwordless-auth/core": "workspace:*"
+    "@fullstacktechnyc/passwordless-core": "workspace:*"
   },
   "devDependencies": {
-    "@passwordless-auth/core": "workspace:*",
-    "@passwordless-auth/react": "workspace:*",
-    "@passwordless-auth/storage-sql": "workspace:*",
+    "@fullstacktechnyc/passwordless-core": "workspace:*",
+    "@fullstacktechnyc/passwordless-react": "workspace:*",
+    "@fullstacktechnyc/passwordless-storage-sql": "workspace:*",
     "@types/node": "^22.10.2",
     "tsup": "^8.3.5",
     "typescript": "^5.7.2"

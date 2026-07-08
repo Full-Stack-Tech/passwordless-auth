@@ -1,4 +1,4 @@
-# @passwordless-auth/gateway
+# @fullstacktechnyc/passwordless-gateway
 
 Passwordless **forward-auth** for self-hosted services. Runs as a plain Node
 service; put it behind Caddy / nginx / Traefik and every protected site requires
@@ -24,9 +24,9 @@ you signed in at `auth.lab.example.com`. One sign-in, every service.
 ## Run it
 
 ```js
-import { createGateway, defaultLoginScript, serve } from "@passwordless-auth/gateway";
-import { createSqlStorage, sqliteDriver } from "@passwordless-auth/storage-sql";
-import { resendEmail } from "@passwordless-auth/email";
+import { createGateway, defaultLoginScript, serve } from "@fullstacktechnyc/passwordless-gateway";
+import { createSqlStorage, sqliteDriver } from "@fullstacktechnyc/passwordless-storage-sql";
+import { resendEmail } from "@fullstacktechnyc/passwordless-email";
 import { DatabaseSync } from "node:sqlite";
 
 const storage = createSqlStorage(sqliteDriver(new DatabaseSync("./gateway.db")));

@@ -1,7 +1,7 @@
 {
-  "name": "@passwordless-auth/react",
+  "name": "@fullstacktechnyc/passwordless-react",
   "version": "0.1.0",
-  "description": "React client for @passwordless-auth/core — <PasswordlessLogin/>, useAuth(), passkey helpers.",
+  "description": "React client for @fullstacktechnyc/passwordless-core — <PasswordlessLogin/>, useAuth(), passkey helpers.",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "main": "./dist/index.js",

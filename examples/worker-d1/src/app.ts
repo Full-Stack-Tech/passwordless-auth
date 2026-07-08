@@ -1,4 +1,4 @@
-import { createClient } from "@passwordless-auth/react/client";
+import { createClient } from "@fullstacktechnyc/passwordless-react/client";
 
 // Vanilla demo driver — no framework, to keep the example about the auth flow.
 // Reuses the SAME client the React components use.

@@ -1,4 +1,4 @@
-# @passwordless-auth/core
+# @fullstacktechnyc/passwordless-core
 
 The runtime-agnostic engine: **passkeys + magic links with email-OTP 2FA**,
 optional TOTP, and revocable server-side sessions. One `createAuth()` object
@@ -12,17 +12,17 @@ Sovereign by construction: the only third-party code is `@simplewebauthn/server`
 ## Install
 
 ```bash
-npm i @passwordless-auth/core
+npm i @fullstacktechnyc/passwordless-core
 # plus a storage + email adapter:
-npm i @passwordless-auth/storage-sql @passwordless-auth/email
+npm i @fullstacktechnyc/passwordless-storage-sql @fullstacktechnyc/passwordless-email
 ```
 
 ## Use
 
 ```ts
-import { createAuth } from "@passwordless-auth/core";
-import { createSqlStorage, d1Driver } from "@passwordless-auth/storage-sql";
-import { cloudflareEmail } from "@passwordless-auth/email";
+import { createAuth } from "@fullstacktechnyc/passwordless-core";
+import { createSqlStorage, d1Driver } from "@fullstacktechnyc/passwordless-storage-sql";
+import { cloudflareEmail } from "@fullstacktechnyc/passwordless-email";
 
 const auth = createAuth({
   storage: createSqlStorage(d1Driver(env.DB)),
@@ -58,7 +58,7 @@ const who = await auth.getSession(req);  // { session, user } | null
 | `GET  /api/auth/session` · `POST /api/auth/logout` | Session state / revoke |
 
 The browser side of passkeys/magic-link/OTP is handled for you by
-[`@passwordless-auth/react`](../react) (or its headless `./client`).
+[`@fullstacktechnyc/passwordless-react`](../react) (or its headless `./client`).
 
 ## Security defaults
 

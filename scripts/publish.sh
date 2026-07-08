@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publish all @passwordless-auth/* packages to npm, in dependency order.
+# Publish all @fullstacktechnyc/passwordless-* packages to npm, in dependency order.
 # Uses `bun publish` because it rewrites workspace:* -> real versions (npm won't).
 # Requires: `npm login` (or an NPM_TOKEN in ~/.npmrc) and the `passwordless-auth` npm org.
 set -euo pipefail
@@ -15,8 +15,8 @@ done
 ORDER="core storage-sql email email-smtp react gateway cli"
 
 for p in $ORDER; do
-  echo "── publishing @passwordless-auth/$p ──"
+  echo "── publishing @fullstacktechnyc/passwordless-$p ──"
   ( cd "packages/$p" && bun publish --access public "$@" )
 done
 
-echo "✓ all @passwordless-auth/* packages published"
+echo "✓ all @fullstacktechnyc/passwordless-* packages published"

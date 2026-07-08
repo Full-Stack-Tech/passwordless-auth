@@ -1,5 +1,5 @@
-import { createAuth, type EmailAdapter, type EmailMessage } from "@passwordless-auth/core";
-import { createSqlStorage, d1Driver, type SqlStorage } from "@passwordless-auth/storage-sql";
+import { createAuth, type EmailAdapter, type EmailMessage } from "@fullstacktechnyc/passwordless-core";
+import { createSqlStorage, d1Driver, type SqlStorage } from "@fullstacktechnyc/passwordless-storage-sql";
 
 interface Env {
   DB: D1Database;

@@ -6,7 +6,7 @@ import {
   type PublicKeyCredentialRequestOptionsJSON,
 } from "@simplewebauthn/browser";
 
-// Framework-agnostic browser client for the @passwordless-auth/core routes.
+// Framework-agnostic browser client for the @fullstacktechnyc/passwordless-core routes.
 // The React hook/component are thin wrappers over this — you can use it directly
 // in Astro islands, vanilla JS, Vue, etc.
 

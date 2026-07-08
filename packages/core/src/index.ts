@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// @passwordless-auth/core — public API.
+// @fullstacktechnyc/passwordless-core — public API.
 // Consumers depend only on what's exported here.
 
 export { createAuth } from "./auth.js";

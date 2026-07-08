@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { createAuth, isEmailAllowed, type Auth, type AuthConfig } from "@passwordless-auth/core";
+import { createAuth, isEmailAllowed, type Auth, type AuthConfig } from "@fullstacktechnyc/passwordless-core";
 import { mintIdentityToken } from "./jwt.js";
 import { renderLoginPage } from "./login-page.js";
 
