@@ -1,0 +1,26 @@
+{
+  "name": "@passwordless-auth/storage-sql",
+  "version": "0.0.0",
+  "description": "SQL storage adapter for @passwordless-auth/core — drivers for Cloudflare D1, node:sqlite, and bun:sqlite. Zero runtime dependencies.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@passwordless-auth/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@passwordless-auth/core": "workspace:*",
+    "@types/node": "^22.10.2",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2"
+  }
+}

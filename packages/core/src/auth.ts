@@ -1,0 +1,460 @@
+import { isEmailAllowed, isValidEmail } from "./allowlist.js";
+import { parseCookies, serializeCookie } from "./cookies.js";
+import { randomToken } from "./crypto.js";
+import { magicLinkEmail, otpEmail } from "./emails.js";
+import {
+  finishPasskeyAuthentication,
+  finishPasskeyRegistration,
+  startPasskeyAuthentication,
+  startPasskeyRegistration,
+} from "./passkey.js";
+import {
+  createSession,
+  destroySession,
+  markMfaSatisfied,
+  resolveSession,
+} from "./session.js";
+import {
+  beginTotpEnrollment,
+  verifyTotpEnrollment,
+  verifyTotpLogin,
+} from "./totp.js";
+import { AuthError } from "./types.js";
+import type { AuthConfig, Session, User } from "./types.js";
+import { consumeVerification, issueVerification } from "./verification.js";
+
+// createAuth() returns the whole auth surface behind ONE stable object. Host apps
+// mount `auth.handler` on their `${basePath}/*` routes and call `auth.getSession`
+// in their own code. Nothing about the underlying engine leaks out.
+
+const OTP_COOKIE = "pl_otp";
+
+interface ResolvedConfig extends Required<Omit<AuthConfig, "cookie" | "session" | "magicLink" | "otp" | "rateLimit" | "allowedEmails" | "onSignUp">> {
+  basePath: string;
+  cookieName: string;
+  cookieDomain?: string;
+  cookieSameSite: "Lax" | "Strict" | "None";
+  cookieSecure: boolean;
+  sessionTtlMs: number;
+  magicLinkTtlMs: number;
+  magicLinkFrom: string;
+  otpTtlMs: number;
+  otpDigits: number;
+  otpMaxAttempts: number;
+  rateMax: number;
+  rateWindowMs: number;
+  allowedEmails?: string[];
+  onSignUp?: (user: User) => void | Promise<void>;
+}
+
+export interface Auth {
+  /** Fetch handler for `${basePath}/*`. Returns null for non-auth routes so the
+   *  host app can continue handling the request. */
+  handler(request: Request): Promise<Response | null>;
+  /** Resolve the current authenticated + MFA-satisfied session, or null. */
+  getSession(request: Request): Promise<{ session: Session; user: User } | null>;
+  config: ResolvedConfig;
+}
+
+export function createAuth(config: AuthConfig): Auth {
+  const cfg = resolveConfig(config);
+  const { storage } = cfg;
+
+  async function getSession(request: Request): Promise<{ session: Session; user: User } | null> {
+    const token = parseCookies(request.headers.get("cookie"))[cfg.cookieName];
+    const session = await resolveSession(storage, token);
+    if (!session || !session.mfaSatisfied) return null;
+    const user = await storage.getUserById(session.userId);
+    if (!user) return null;
+    return { session, user };
+  }
+
+  async function handler(request: Request): Promise<Response | null> {
+    const url = new URL(request.url);
+    if (!url.pathname.startsWith(cfg.basePath + "/") && url.pathname !== cfg.basePath) {
+      return null;
+    }
+    const route = url.pathname.slice(cfg.basePath.length) || "/";
+    try {
+      return await dispatch(route, request, url, cfg);
+    } catch (err) {
+      if (err instanceof AuthError) {
+        return json({ error: err.code, message: err.message }, err.status);
+      }
+      throw err;
+    }
+  }
+
+  return { handler, getSession, config: cfg };
+}
+
+// ---- routing ---------------------------------------------------------------
+
+async function dispatch(route: string, request: Request, url: URL, cfg: ResolvedConfig): Promise<Response> {
+  const m = request.method.toUpperCase();
+  const key = `${m} ${route}`;
+  switch (key) {
+    case "GET /session":
+      return handleSession(request, cfg);
+    case "POST /logout":
+      return handleLogout(request, cfg);
+
+    case "POST /magic-link/start":
+      return handleMagicLinkStart(request, cfg);
+    case "GET /magic-link/verify":
+      return handleMagicLinkVerify(request, url, cfg);
+
+    case "POST /otp/verify":
+      return handleOtpVerify(request, cfg);
+    case "POST /totp/verify":
+      return handleTotpVerify(request, cfg);
+
+    case "POST /passkey/authenticate/start":
+      return handlePasskeyAuthStart(cfg);
+    case "POST /passkey/authenticate/finish":
+      return handlePasskeyAuthFinish(request, cfg);
+    case "POST /passkey/register/start":
+      return handlePasskeyRegStart(request, cfg);
+    case "POST /passkey/register/finish":
+      return handlePasskeyRegFinish(request, cfg);
+
+    case "POST /totp/enroll/start":
+      return handleTotpEnrollStart(request, cfg);
+    case "POST /totp/enroll/verify":
+      return handleTotpEnrollVerify(request, cfg);
+
+    default:
+      return json({ error: "not_found", message: "Unknown auth route." }, 404);
+  }
+}
+
+// ---- magic link ------------------------------------------------------------
+
+async function handleMagicLinkStart(request: Request, cfg: ResolvedConfig): Promise<Response> {
+  const body = await readJson(request);
+  const email = String(body.email ?? "").trim().toLowerCase();
+  if (!isValidEmail(email)) throw new AuthError("bad_request", "Enter a valid email address.", 400);
+
+  await enforceRateLimit(cfg, `ml:${email}`);
+
+  // Note: we return ok regardless of allowlist/existence to avoid leaking which
+  // emails are registered. The gate is enforced at verify time.
+  if (isEmailAllowed(email, cfg.allowedEmails)) {
+    const { id, secret } = await issueVerification(cfg.storage, {
+      identifier: email,
+      type: "magic_link",
+      kind: "token",
+      ttlMs: cfg.magicLinkTtlMs,
+    });
+    const link = new URL(cfg.basePath + "/magic-link/verify", primaryOrigin(cfg));
+    link.searchParams.set("id", id);
+    link.searchParams.set("token", secret);
+    const tpl = magicLinkEmail(cfg.rpName, link.toString());
+    await cfg.email.send({ to: email, from: cfg.magicLinkFrom, ...tpl });
+  }
+
+  return json({ ok: true });
+}
+
+async function handleMagicLinkVerify(request: Request, url: URL, cfg: ResolvedConfig): Promise<Response> {
+  const id = url.searchParams.get("id") ?? "";
+  const token = url.searchParams.get("token") ?? "";
+  const appOrigin = primaryOrigin(cfg);
+
+  let identifier: string;
+  try {
+    ({ identifier } = await consumeVerification(cfg.storage, { id, secret: token, type: "magic_link" }));
+  } catch {
+    return redirect(`${appOrigin}/?auth=error`);
+  }
+
+  if (!isEmailAllowed(identifier, cfg.allowedEmails)) {
+    return redirect(`${appOrigin}/?auth=denied`);
+  }
+
+  const user = await upsertUser(cfg, identifier);
+
+  // Decide whether a second factor is still owed.
+  const needsSecond =
+    cfg.secondFactor === "otp" || (cfg.secondFactor === "totp" && user.totpEnabled);
+
+  const { token: sessionToken } = await createSession(cfg.storage, {
+    userId: user.id,
+    mfaSatisfied: !needsSecond,
+    ip: clientIp(request),
+    userAgent: request.headers.get("user-agent"),
+    ttlMs: cfg.sessionTtlMs,
+  });
+
+  const headers = new Headers();
+  appendSessionCookie(headers, cfg, sessionToken);
+
+  if (cfg.secondFactor === "otp") {
+    // Email OTP is the 2FA step: mint a code, email it, stash its id in a cookie.
+    const { id: otpId, secret: code } = await issueVerification(cfg.storage, {
+      identifier: user.email,
+      type: "email_otp",
+      kind: "otp",
+      digits: cfg.otpDigits,
+      ttlMs: cfg.otpTtlMs,
+    });
+    await cfg.email.send({ to: user.email, from: cfg.magicLinkFrom, ...otpEmail(cfg.rpName, code) });
+    headers.append("Set-Cookie", serializeCookie(OTP_COOKIE, otpId, cookieOpts(cfg, Math.ceil(cfg.otpTtlMs / 1000))));
+    headers.set("Location", `${appOrigin}/?auth=otp`);
+    return new Response(null, { status: 302, headers });
+  }
+
+  headers.set("Location", needsSecond ? `${appOrigin}/?auth=totp` : `${appOrigin}/?auth=ok`);
+  return new Response(null, { status: 302, headers });
+}
+
+// ---- second factor: email OTP ----------------------------------------------
+
+async function handleOtpVerify(request: Request, cfg: ResolvedConfig): Promise<Response> {
+  const body = await readJson(request);
+  const code = String(body.code ?? "").replace(/\s+/g, "");
+  const cookies = parseCookies(request.headers.get("cookie"));
+  const sessionToken = cookies[cfg.cookieName];
+  const otpId = cookies[OTP_COOKIE];
+
+  const session = await resolveSession(cfg.storage, sessionToken);
+  if (!session) throw new AuthError("bad_request", "No pending sign-in.", 400);
+  if (session.mfaSatisfied) return json({ ok: true });
+  if (!otpId) throw new AuthError("bad_request", "No pending code. Start over.", 400);
+
+  await consumeVerification(cfg.storage, {
+    id: otpId,
+    secret: code,
+    type: "email_otp",
+    maxAttempts: cfg.otpMaxAttempts,
+  });
+
+  await markMfaSatisfied(cfg.storage, session.id);
+  const headers = new Headers();
+  headers.append("Set-Cookie", serializeCookie(OTP_COOKIE, "", cookieOpts(cfg, 0)));
+  return json({ ok: true }, 200, headers);
+}
+
+// ---- second factor: TOTP ---------------------------------------------------
+
+async function handleTotpVerify(request: Request, cfg: ResolvedConfig): Promise<Response> {
+  const body = await readJson(request);
+  const code = String(body.code ?? "");
+  const session = await resolveSession(cfg.storage, parseCookies(request.headers.get("cookie"))[cfg.cookieName]);
+  if (!session) throw new AuthError("bad_request", "No pending sign-in.", 400);
+  if (session.mfaSatisfied) return json({ ok: true });
+
+  const user = await cfg.storage.getUserById(session.userId);
+  if (!user) throw new AuthError("not_found", "Account not found.", 400);
+  const ok = await verifyTotpLogin(cfg.storage, user.id, code, cfg.rpName, user.email);
+  if (!ok) throw new AuthError("invalid_token", "That code didn't match.", 400);
+
+  await markMfaSatisfied(cfg.storage, session.id);
+  return json({ ok: true });
+}
+
+// ---- passkey authentication ------------------------------------------------
+
+async function handlePasskeyAuthStart(cfg: ResolvedConfig): Promise<Response> {
+  const { options, challengeId } = await startPasskeyAuthentication(cfg.storage, cfg);
+  return json({ options, challengeId });
+}
+
+async function handlePasskeyAuthFinish(request: Request, cfg: ResolvedConfig): Promise<Response> {
+  const body = await readJson(request);
+  const { user } = await finishPasskeyAuthentication(cfg.storage, cfg, {
+    challengeId: String(body.challengeId ?? ""),
+    response: body.response,
+  });
+  if (!isEmailAllowed(user.email, cfg.allowedEmails)) {
+    throw new AuthError("not_allowed", "This account isn't permitted here.", 403);
+  }
+  // A passkey with user verification is a strong single factor — no extra 2FA.
+  const { token } = await createSession(cfg.storage, {
+    userId: user.id,
+    mfaSatisfied: true,
+    ip: clientIp(request),
+    userAgent: request.headers.get("user-agent"),
+    ttlMs: cfg.sessionTtlMs,
+  });
+  const headers = new Headers();
+  appendSessionCookie(headers, cfg, token);
+  return json({ ok: true, user: publicUser(user) }, 200, headers);
+}
+
+// ---- passkey registration (requires an authenticated session) --------------
+
+async function handlePasskeyRegStart(request: Request, cfg: ResolvedConfig): Promise<Response> {
+  const auth = await requireSession(request, cfg);
+  const { options, challengeId } = await startPasskeyRegistration(cfg.storage, cfg, auth.user);
+  return json({ options, challengeId });
+}
+
+async function handlePasskeyRegFinish(request: Request, cfg: ResolvedConfig): Promise<Response> {
+  const auth = await requireSession(request, cfg);
+  const body = await readJson(request);
+  const credential = await finishPasskeyRegistration(cfg.storage, cfg, {
+    userId: auth.user.id,
+    challengeId: String(body.challengeId ?? ""),
+    response: body.response,
+    deviceName: body.deviceName ? String(body.deviceName) : undefined,
+  });
+  return json({ ok: true, credentialId: credential.id });
+}
+
+// ---- TOTP enrollment (requires an authenticated session) -------------------
+
+async function handleTotpEnrollStart(request: Request, cfg: ResolvedConfig): Promise<Response> {
+  const auth = await requireSession(request, cfg);
+  const enrollment = await beginTotpEnrollment(cfg.storage, auth.user.id, cfg.rpName, auth.user.email);
+  return json(enrollment);
+}
+
+async function handleTotpEnrollVerify(request: Request, cfg: ResolvedConfig): Promise<Response> {
+  const auth = await requireSession(request, cfg);
+  const body = await readJson(request);
+  const ok = await verifyTotpEnrollment(cfg.storage, auth.user.id, String(body.code ?? ""), cfg.rpName, auth.user.email);
+  if (!ok) throw new AuthError("invalid_token", "That code didn't match.", 400);
+  return json({ ok: true });
+}
+
+// ---- session / logout ------------------------------------------------------
+
+async function handleSession(request: Request, cfg: ResolvedConfig): Promise<Response> {
+  const token = parseCookies(request.headers.get("cookie"))[cfg.cookieName];
+  const session = await resolveSession(cfg.storage, token);
+  if (!session) return json({ authenticated: false });
+  const user = await cfg.storage.getUserById(session.userId);
+  if (!user) return json({ authenticated: false });
+  if (!session.mfaSatisfied) {
+    return json({ authenticated: false, mfaPending: true, method: cfg.secondFactor });
+  }
+  return json({ authenticated: true, user: publicUser(user) });
+}
+
+async function handleLogout(request: Request, cfg: ResolvedConfig): Promise<Response> {
+  const token = parseCookies(request.headers.get("cookie"))[cfg.cookieName];
+  if (token) await destroySession(cfg.storage, token);
+  const headers = new Headers();
+  headers.append("Set-Cookie", serializeCookie(cfg.cookieName, "", cookieOpts(cfg, 0)));
+  return json({ ok: true }, 200, headers);
+}
+
+// ---- shared helpers --------------------------------------------------------
+
+async function requireSession(request: Request, cfg: ResolvedConfig): Promise<{ session: Session; user: User }> {
+  const token = parseCookies(request.headers.get("cookie"))[cfg.cookieName];
+  const session = await resolveSession(cfg.storage, token);
+  if (!session || !session.mfaSatisfied) throw new AuthError("not_allowed", "Sign in required.", 401);
+  const user = await cfg.storage.getUserById(session.userId);
+  if (!user) throw new AuthError("not_found", "Account not found.", 401);
+  return { session, user };
+}
+
+async function upsertUser(cfg: ResolvedConfig, email: string): Promise<User> {
+  const existing = await cfg.storage.getUserByEmail(email);
+  if (existing) {
+    if (!existing.emailVerified) return cfg.storage.updateUser(existing.id, { emailVerified: true });
+    return existing;
+  }
+  const user = await cfg.storage.createUser({
+    id: randomToken(16),
+    email,
+    emailVerified: true,
+    totpEnabled: false,
+  });
+  await cfg.onSignUp?.(user);
+  return user;
+}
+
+async function enforceRateLimit(cfg: ResolvedConfig, key: string): Promise<void> {
+  const { count } = await cfg.storage.rateLimitHit(key, cfg.rateWindowMs);
+  if (count > cfg.rateMax) {
+    throw new AuthError("rate_limited", "Too many attempts. Try again later.", 429);
+  }
+}
+
+function appendSessionCookie(headers: Headers, cfg: ResolvedConfig, token: string): void {
+  headers.append("Set-Cookie", serializeCookie(cfg.cookieName, token, cookieOpts(cfg, Math.ceil(cfg.sessionTtlMs / 1000))));
+}
+
+function cookieOpts(cfg: ResolvedConfig, maxAge: number) {
+  return {
+    path: "/",
+    httpOnly: true,
+    sameSite: cfg.cookieSameSite,
+    secure: cfg.cookieSecure,
+    domain: cfg.cookieDomain,
+    maxAge,
+  };
+}
+
+function publicUser(u: User) {
+  return { id: u.id, email: u.email, displayName: u.displayName ?? null, totpEnabled: u.totpEnabled };
+}
+
+function primaryOrigin(cfg: ResolvedConfig): string {
+  return Array.isArray(cfg.origin) ? cfg.origin[0]! : cfg.origin;
+}
+
+function clientIp(request: Request): string | null {
+  return (
+    request.headers.get("cf-connecting-ip") ??
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    null
+  );
+}
+
+async function readJson(request: Request): Promise<Record<string, unknown>> {
+  try {
+    const data = await request.json();
+    return (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+}
+
+function json(data: unknown, status = 200, headers = new Headers()): Response {
+  headers.set("content-type", "application/json");
+  return new Response(JSON.stringify(data), { status, headers });
+}
+
+function redirect(location: string): Response {
+  return new Response(null, { status: 302, headers: { Location: location } });
+}
+
+// ---- config resolution -----------------------------------------------------
+
+function resolveConfig(c: AuthConfig): ResolvedConfig {
+  if (!c.secret || c.secret.length < 16) {
+    throw new AuthError("misconfigured", "config.secret must be at least 16 characters.", 500);
+  }
+  const magicLinkFrom = c.magicLink?.from;
+  if (!magicLinkFrom) {
+    throw new AuthError("misconfigured", "config.magicLink.from is required.", 500);
+  }
+  return {
+    storage: c.storage,
+    email: c.email,
+    secret: c.secret,
+    rpID: c.rpID,
+    rpName: c.rpName,
+    origin: c.origin,
+    secondFactor: c.secondFactor ?? "otp",
+    basePath: (c.basePath ?? "/api/auth").replace(/\/$/, ""),
+    cookieName: c.cookie?.name ?? "pl_session",
+    cookieDomain: c.cookie?.domain,
+    cookieSameSite: c.cookie?.sameSite ?? "Lax",
+    cookieSecure: c.cookie?.secure ?? true,
+    sessionTtlMs: c.session?.ttlMs ?? 7 * 24 * 60 * 60 * 1000,
+    magicLinkTtlMs: c.magicLink?.ttlMs ?? 15 * 60 * 1000,
+    magicLinkFrom,
+    otpTtlMs: c.otp?.ttlMs ?? 10 * 60 * 1000,
+    otpDigits: c.otp?.digits ?? 6,
+    otpMaxAttempts: c.otp?.maxAttempts ?? 5,
+    rateMax: c.rateLimit?.max ?? 5,
+    rateWindowMs: c.rateLimit?.windowMs ?? 15 * 60 * 1000,
+    allowedEmails: c.allowedEmails,
+    onSignUp: c.onSignUp,
+  };
+}

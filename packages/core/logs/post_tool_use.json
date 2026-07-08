@@ -1,0 +1,1108 @@
+[
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "795ea9b2-9fc2-45bb-a555-f25dcef53920",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "cd /Users/jbwashington/Developer/projects/passwordless-auth/packages/core && bunx tsc --noEmit 2>&1 | head -40",
+      "description": "Typecheck the core package"
+    },
+    "tool_response": {
+      "stdout": "src/auth.ts(267,5): error TS2322: Type 'unknown' is not assignable to type 'AuthenticationResponseJSON'.\nsrc/auth.ts(299,5): error TS2322: Type 'unknown' is not assignable to type 'RegistrationResponseJSON'.\nsrc/passkey.ts(44,5): error TS2322: Type 'Uint8Array<ArrayBufferLike>' is not assignable to type 'Uint8Array<ArrayBuffer>'.\n  Type 'ArrayBufferLike' is not assignable to type 'ArrayBuffer'.\n    Type 'SharedArrayBuffer' is not assignable to type 'ArrayBuffer'.\n      Types of property '[Symbol.toStringTag]' are incompatible.\n        Type '\"SharedArrayBuffer\"' is not assignable to type '\"ArrayBuffer\"'.\nsrc/passkey.ts(137,7): error TS2322: Type 'Uint8Array<ArrayBufferLike>' is not assignable to type 'Uint8Array<ArrayBuffer>'.\n  Type 'ArrayBufferLike' is not assignable to type 'ArrayBuffer'.\n    Type 'SharedArrayBuffer' is not assignable to type 'ArrayBuffer'.\n      Types of property '[Symbol.toStringTag]' are incompatible.\n        Type '\"SharedArrayBuffer\"' is not assignable to type '\"ArrayBuffer\"'.",
+      "stderr": "",
+      "interrupted": false,
+      "isImage": false,
+      "noOutputExpected": false
+    },
+    "tool_use_id": "toolu_015JGdQw3PdyuBc5uY93MUwq",
+    "duration_ms": 861
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "795ea9b2-9fc2-45bb-a555-f25dcef53920",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core/src/crypto.ts",
+      "old_string": "export function base64urlDecode(s: string): Uint8Array {\n  const pad = s.length % 4 === 0 ? \"\" : \"=\".repeat(4 - (s.length % 4));\n  const bin = atob(s.replace(/-/g, \"+\").replace(/_/g, \"/\") + pad);\n  const bytes = new Uint8Array(bin.length);\n  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);\n  return bytes;\n}\n\nexport function encodeUtf8(s: string): Uint8Array {\n  return encoder.encode(s);\n}",
+      "new_string": "// Returns an ArrayBuffer-backed view (Uint8Array<ArrayBuffer>) so it satisfies\n// libraries whose types demand the concrete ArrayBuffer generic (@simplewebauthn).\nexport function base64urlDecode(s: string): Uint8Array<ArrayBuffer> {\n  const pad = s.length % 4 === 0 ? \"\" : \"=\".repeat(4 - (s.length % 4));\n  const bin = atob(s.replace(/-/g, \"+\").replace(/_/g, \"/\") + pad);\n  const bytes = new Uint8Array(new ArrayBuffer(bin.length));\n  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);\n  return bytes;\n}\n\nexport function encodeUtf8(s: string): Uint8Array<ArrayBuffer> {\n  return new Uint8Array(encoder.encode(s));\n}",
+      "replace_all": false
+    },
+    "tool_response": {
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core/src/crypto.ts",
+      "oldString": "export function base64urlDecode(s: string): Uint8Array {\n  const pad = s.length % 4 === 0 ? \"\" : \"=\".repeat(4 - (s.length % 4));\n  const bin = atob(s.replace(/-/g, \"+\").replace(/_/g, \"/\") + pad);\n  const bytes = new Uint8Array(bin.length);\n  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);\n  return bytes;\n}\n\nexport function encodeUtf8(s: string): Uint8Array {\n  return encoder.encode(s);\n}",
+      "newString": "// Returns an ArrayBuffer-backed view (Uint8Array<ArrayBuffer>) so it satisfies\n// libraries whose types demand the concrete ArrayBuffer generic (@simplewebauthn).\nexport function base64urlDecode(s: string): Uint8Array<ArrayBuffer> {\n  const pad = s.length % 4 === 0 ? \"\" : \"=\".repeat(4 - (s.length % 4));\n  const bin = atob(s.replace(/-/g, \"+\").replace(/_/g, \"/\") + pad);\n  const bytes = new Uint8Array(new ArrayBuffer(bin.length));\n  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);\n  return bytes;\n}\n\nexport function encodeUtf8(s: string): Uint8Array<ArrayBuffer> {\n  return new Uint8Array(encoder.encode(s));\n}",
+      "originalFile": "// WebCrypto-only primitives. No Node crypto, no dependency \u2014 runs identically on\n// Workers, Deno, Bun, and Node 18+. Ported and generalized from the HMAC-session\n// design proven in Archeon's worker/auth.ts.\n\nconst encoder = new TextEncoder();\nconst decoder = new TextDecoder();\n\n// ---- base64url -------------------------------------------------------------\n\nexport function base64urlEncode(bytes: Uint8Array): string {\n  let bin = \"\";\n  for (const b of bytes) bin += String.fromCharCode(b);\n  return btoa(bin).replace(/\\+/g, \"-\").replace(/\\//g, \"_\").replace(/=+$/, \"\");\n}\n\nexport function base64urlDecode(s: string): Uint8Array {\n  const pad = s.length % 4 === 0 ? \"\" : \"=\".repeat(4 - (s.length % 4));\n  const bin = atob(s.replace(/-/g, \"+\").replace(/_/g, \"/\") + pad);\n  const bytes = new Uint8Array(bin.length);\n  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);\n  return bytes;\n}\n\nexport function encodeUtf8(s: string): Uint8Array {\n  return encoder.encode(s);\n}\n\nexport function decodeUtf8(bytes: Uint8Array): string {\n  return decoder.decode(bytes);\n}\n\n// ---- random ----------------------------------------------------------------\n\n/** Cryptographically-strong random token, base64url, `bytes` of entropy. */\nexport function randomToken(bytes = 32): string {\n  const buf = new Uint8Array(bytes);\n  crypto.getRandomValues(buf);\n  return base64urlEncode(buf);\n}\n\n/** Numeric OTP of `digits` length, uniformly distributed (rejection sampling). */\nexport function randomNumericCode(digits = 6): string {\n  const max = 10 ** digits;\n  // Reject values in the biased tail so every code is equally likely.\n  const limit = Math.floor(0xffffffff / max) * max;\n  const buf = new Uint32Array(1);\n  let n: number;\n  do {\n    crypto.getRandomValues(buf);\n    n = buf[0]!;\n  } while (n >= limit);\n  return (n % max).toString().padStart(digits, \"0\");\n}\n\n// ---- hashing / hmac --------------------------------------------------------\n\nexport async function sha256(input: string | Uint8Array): Promise<string> {\n  const data = typeof input === \"string\" ? encoder.encode(input) : input;\n  const digest = await crypto.subtle.digest(\"SHA-256\", data as BufferSource);\n  return base64urlEncode(new Uint8Array(digest));\n}\n\nasync function hmacKey(secret: string): Promise<CryptoKey> {\n  return crypto.subtle.importKey(\n    \"raw\",\n    encoder.encode(secret),\n    { name: \"HMAC\", hash: \"SHA-256\" },\n    false,\n    [\"sign\", \"verify\"],\n  );\n}\n\nexport async function hmacSign(secret: string, data: string): Promise<string> {\n  const key = await hmacKey(secret);\n  const sig = await crypto.subtle.sign(\"HMAC\", key, encoder.encode(data));\n  return base64urlEncode(new Uint8Array(sig));\n}\n\nexport async function hmacVerify(secret: string, data: string, signature: string): Promise<boolean> {\n  const expected = await hmacSign(secret, data);\n  return timingSafeEqual(signature, expected);\n}\n\n// ---- constant-time compare -------------------------------------------------\n\n/** Constant-time string comparison. Inputs are base64url/hex of a fixed\n *  expected length, so early length exit does not leak secret material. */\nexport function timingSafeEqual(a: string, b: string): boolean {\n  if (a.length !== b.length) return false;\n  let diff = 0;\n  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);\n  return diff === 0;\n}\n",
+      "structuredPatch": [
+        {
+          "oldStart": 13,
+          "oldLines": 16,
+          "newStart": 13,
+          "newLines": 18,
+          "lines": [
+            "   return btoa(bin).replace(/\\+/g, \"-\").replace(/\\//g, \"_\").replace(/=+$/, \"\");",
+            " }",
+            " ",
+            "-export function base64urlDecode(s: string): Uint8Array {",
+            "+// Returns an ArrayBuffer-backed view (Uint8Array<ArrayBuffer>) so it satisfies",
+            "+// libraries whose types demand the concrete ArrayBuffer generic (@simplewebauthn).",
+            "+export function base64urlDecode(s: string): Uint8Array<ArrayBuffer> {",
+            "   const pad = s.length % 4 === 0 ? \"\" : \"=\".repeat(4 - (s.length % 4));",
+            "   const bin = atob(s.replace(/-/g, \"+\").replace(/_/g, \"/\") + pad);",
+            "-  const bytes = new Uint8Array(bin.length);",
+            "+  const bytes = new Uint8Array(new ArrayBuffer(bin.length));",
+            "   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);",
+            "   return bytes;",
+            " }",
+            " ",
+            "-export function encodeUtf8(s: string): Uint8Array {",
+            "-  return encoder.encode(s);",
+            "+export function encodeUtf8(s: string): Uint8Array<ArrayBuffer> {",
+            "+  return new Uint8Array(encoder.encode(s));",
+            " }",
+            " ",
+            " export function decodeUtf8(bytes: Uint8Array): string {"
+          ]
+        }
+      ],
+      "userModified": false,
+      "replaceAll": false
+    },
+    "tool_use_id": "toolu_01QoivPNDbmgFc8vzFM2Mbt5",
+    "duration_ms": 10
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "795ea9b2-9fc2-45bb-a555-f25dcef53920",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core/src/passkey.ts",
+      "old_string": "export async function finishPasskeyRegistration(\n  storage: StorageAdapter,\n  rp: RpParams,\n  input: { userId: string; challengeId: string; response: RegistrationResponseJSON; deviceName?: string },\n  now = Date.now(),\n): Promise<Credential> {\n  const expectedChallenge = await takeChallenge(storage, \"webauthn_registration\", input.challengeId, input.userId, now);\n\n  const verification = await verifyRegistrationResponse({\n    response: input.response,",
+      "new_string": "export async function finishPasskeyRegistration(\n  storage: StorageAdapter,\n  rp: RpParams,\n  input: { userId: string; challengeId: string; response: unknown; deviceName?: string },\n  now = Date.now(),\n): Promise<Credential> {\n  const expectedChallenge = await takeChallenge(storage, \"webauthn_registration\", input.challengeId, input.userId, now);\n\n  const verification = await verifyRegistrationResponse({\n    response: input.response as RegistrationResponseJSON,",
+      "replace_all": false
+    },
+    "tool_response": {
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core/src/passkey.ts",
+      "oldString": "export async function finishPasskeyRegistration(\n  storage: StorageAdapter,\n  rp: RpParams,\n  input: { userId: string; challengeId: string; response: RegistrationResponseJSON; deviceName?: string },\n  now = Date.now(),\n): Promise<Credential> {\n  const expectedChallenge = await takeChallenge(storage, \"webauthn_registration\", input.challengeId, input.userId, now);\n\n  const verification = await verifyRegistrationResponse({\n    response: input.response,",
+      "newString": "export async function finishPasskeyRegistration(\n  storage: StorageAdapter,\n  rp: RpParams,\n  input: { userId: string; challengeId: string; response: unknown; deviceName?: string },\n  now = Date.now(),\n): Promise<Credential> {\n  const expectedChallenge = await takeChallenge(storage, \"webauthn_registration\", input.challengeId, input.userId, now);\n\n  const verification = await verifyRegistrationResponse({\n    response: input.response as RegistrationResponseJSON,",
+      "originalFile": "import {\n  generateAuthenticationOptions,\n  generateRegistrationOptions,\n  verifyAuthenticationResponse,\n  verifyRegistrationResponse,\n  type PublicKeyCredentialCreationOptionsJSON,\n  type PublicKeyCredentialRequestOptionsJSON,\n  type AuthenticationResponseJSON,\n  type RegistrationResponseJSON,\n} from \"@simplewebauthn/server\";\nimport { base64urlDecode, base64urlEncode, encodeUtf8, randomToken } from \"./crypto.js\";\nimport { AuthError } from \"./types.js\";\nimport type { Credential, StorageAdapter, User } from \"./types.js\";\n\n// WebAuthn passkey ceremonies. The ONLY module that touches @simplewebauthn.\n// Everything crosses our own types (User, Credential) so the dependency stays\n// swappable behind the package boundary.\n//\n// Challenges are persisted as short-lived verification rows (type\n// \"webauthn_*\"), looked up by an id carried in an HttpOnly cookie. We store the\n// challenge in `data`; the `hash` field is unused for ceremonies (the browser's\n// signed response is verified against the stored challenge, not a shared secret).\n\nconst CHALLENGE_TTL_MS = 5 * 60 * 1000;\n\ninterface RpParams {\n  rpID: string;\n  rpName: string;\n  origin: string | string[];\n}\n\n// ---- registration (add a passkey to an authenticated account) --------------\n\nexport async function startPasskeyRegistration(\n  storage: StorageAdapter,\n  rp: RpParams,\n  user: User,\n  now = Date.now(),\n): Promise<{ options: PublicKeyCredentialCreationOptionsJSON; challengeId: string }> {\n  const existing = await storage.getCredentialsByUserId(user.id);\n  const options = await generateRegistrationOptions({\n    rpName: rp.rpName,\n    rpID: rp.rpID,\n    userID: encodeUtf8(user.id),\n    userName: user.email,\n    userDisplayName: user.displayName ?? user.email,\n    attestationType: \"none\",\n    // Passkeys: resident/discoverable + platform-preferred, user verification required.\n    authenticatorSelection: {\n      residentKey: \"required\",\n      userVerification: \"preferred\",\n    },\n    excludeCredentials: existing.map((c) => ({\n      id: c.id,\n      transports: c.transports as AuthenticatorTransportsHint,\n    })),\n  });\n\n  const challengeId = await persistChallenge(\n    storage,\n    \"webauthn_registration\",\n    user.id,\n    options.challenge,\n    now,\n  );\n  return { options, challengeId };\n}\n\nexport async function finishPasskeyRegistration(\n  storage: StorageAdapter,\n  rp: RpParams,\n  input: { userId: string; challengeId: string; response: RegistrationResponseJSON; deviceName?: string },\n  now = Date.now(),\n): Promise<Credential> {\n  const expectedChallenge = await takeChallenge(storage, \"webauthn_registration\", input.challengeId, input.userId, now);\n\n  const verification = await verifyRegistrationResponse({\n    response: input.response,\n    expectedChallenge,\n    expectedOrigin: rp.origin,\n    expectedRPID: rp.rpID,\n    requireUserVerification: false,\n  });\n\n  if (!verification.verified || !verification.registrationInfo) {\n    throw new AuthError(\"invalid_token\", \"Passkey registration could not be verified.\", 400);\n  }\n\n  const { credential } = verification.registrationInfo;\n  const stored = await storage.createCredential({\n    id: credential.id,\n    userId: input.userId,\n    publicKey: base64urlEncode(credential.publicKey),\n    counter: credential.counter,\n    transports: credential.transports,\n    deviceName: input.deviceName ?? null,\n    createdAt: now,\n    lastUsedAt: now,\n  });\n  return stored;\n}\n\n// ---- authentication (usernameless / discoverable login) --------------------\n\nexport async function startPasskeyAuthentication(\n  storage: StorageAdapter,\n  rp: RpParams,\n  now = Date.now(),\n): Promise<{ options: PublicKeyCredentialRequestOptionsJSON; challengeId: string }> {\n  const options = await generateAuthenticationOptions({\n    rpID: rp.rpID,\n    userVerification: \"preferred\",\n    // Empty allowCredentials -> the browser offers all discoverable passkeys.\n  });\n  const challengeId = await persistChallenge(storage, \"webauthn_authentication\", \"*\", options.challenge, now);\n  return { options, challengeId };\n}\n\nexport async function finishPasskeyAuthentication(\n  storage: StorageAdapter,\n  rp: RpParams,\n  input: { challengeId: string; response: AuthenticationResponseJSON },\n  now = Date.now(),\n): Promise<{ user: User; credential: Credential }> {\n  const expectedChallenge = await takeChallenge(storage, \"webauthn_authentication\", input.challengeId, \"*\", now);\n\n  const credential = await storage.getCredentialById(input.response.id);\n  if (!credential) throw new AuthError(\"not_found\", \"Unknown passkey.\", 400);\n\n  const verification = await verifyAuthenticationResponse({\n    response: input.response,\n    expectedChallenge,\n    expectedOrigin: rp.origin,\n    expectedRPID: rp.rpID,\n    credential: {\n      id: credential.id,\n      publicKey: base64urlDecode(credential.publicKey),\n      counter: credential.counter,\n      transports: credential.transports as AuthenticatorTransportsHint,\n    },\n    requireUserVerification: false,\n  });\n\n  if (!verification.verified) {\n    throw new AuthError(\"invalid_token\", \"Passkey authentication failed.\", 400);\n  }\n\n  // Persist the advanced signature counter for clone detection.\n  await storage.updateCredentialCounter(credential.id, verification.authenticationInfo.newCounter, now);\n\n  const user = await storage.getUserById(credential.userId);\n  if (!user) throw new AuthError(\"not_found\", \"Account not found.\", 400);\n  return { user, credential };\n}\n\n// ---- challenge persistence helpers -----------------------------------------\n\nasync function persistChallenge(\n  storage: StorageAdapter,\n  type: \"webauthn_registration\" | \"webauthn_authentication\",\n  identifier: string,\n  challenge: string,\n  now: number,\n): Promise<string> {\n  const id = randomToken(16);\n  await storage.createVerification({\n    id,\n    identifier,\n    type,\n    hash: \"\", // unused for ceremonies\n    expiresAt: now + CHALLENGE_TTL_MS,\n    attempts: 0,\n    createdAt: now,\n    data: challenge,\n  });\n  return id;\n}\n\nasync function takeChallenge(\n  storage: StorageAdapter,\n  type: \"webauthn_registration\" | \"webauthn_authentication\",\n  id: string,\n  expectedIdentifier: string,\n  now: number,\n): Promise<string> {\n  const v = await storage.getVerification(id);\n  if (!v || v.type !== type || v.expiresAt < now || !v.data) {\n    throw new AuthError(\"expired\", \"This passkey request expired. Try again.\", 400);\n  }\n  if (expectedIdentifier !== \"*\" && v.identifier !== expectedIdentifier) {\n    throw new AuthError(\"bad_request\", \"Passkey request mismatch.\", 400);\n  }\n  await storage.deleteVerification(id);\n  return v.data;\n}\n\n// `transports` on stored credentials is a loose string[]; @simplewebauthn wants\n// its own hint union. We narrow at the boundary rather than leak its types out.\ntype AuthenticatorTransportsHint = Parameters<\n  typeof generateAuthenticationOptions\n>[0] extends { allowCredentials?: Array<{ transports?: infer T }> }\n  ? T\n  : never;\n",
+      "structuredPatch": [
+        {
+          "oldStart": 69,
+          "oldLines": 13,
+          "newStart": 69,
+          "newLines": 13,
+          "lines": [
+            " export async function finishPasskeyRegistration(",
+            "   storage: StorageAdapter,",
+            "   rp: RpParams,",
+            "-  input: { userId: string; challengeId: string; response: RegistrationResponseJSON; deviceName?: string },",
+            "+  input: { userId: string; challengeId: string; response: unknown; deviceName?: string },",
+            "   now = Date.now(),",
+            " ): Promise<Credential> {",
+            "   const expectedChallenge = await takeChallenge(storage, \"webauthn_registration\", input.challengeId, input.userId, now);",
+            " ",
+            "   const verification = await verifyRegistrationResponse({",
+            "-    response: input.response,",
+            "+    response: input.response as RegistrationResponseJSON,",
+            "     expectedChallenge,",
+            "     expectedOrigin: rp.origin,",
+            "     expectedRPID: rp.rpID,"
+          ]
+        }
+      ],
+      "userModified": false,
+      "replaceAll": false
+    },
+    "tool_use_id": "toolu_015uaC24yMr1SZeZB3nQmJF9",
+    "duration_ms": 9
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "795ea9b2-9fc2-45bb-a555-f25dcef53920",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core/src/passkey.ts",
+      "old_string": "  input: { challengeId: string; response: AuthenticationResponseJSON },\n  now = Date.now(),\n): Promise<{ user: User; credential: Credential }> {\n  const expectedChallenge = await takeChallenge(storage, \"webauthn_authentication\", input.challengeId, \"*\", now);\n\n  const credential = await storage.getCredentialById(input.response.id);\n  if (!credential) throw new AuthError(\"not_found\", \"Unknown passkey.\", 400);\n\n  const verification = await verifyAuthenticationResponse({\n    response: input.response,",
+      "new_string": "  input: { challengeId: string; response: unknown },\n  now = Date.now(),\n): Promise<{ user: User; credential: Credential }> {\n  const expectedChallenge = await takeChallenge(storage, \"webauthn_authentication\", input.challengeId, \"*\", now);\n  const response = input.response as AuthenticationResponseJSON;\n\n  const credential = await storage.getCredentialById(response.id);\n  if (!credential) throw new AuthError(\"not_found\", \"Unknown passkey.\", 400);\n\n  const verification = await verifyAuthenticationResponse({\n    response,",
+      "replace_all": false
+    },
+    "tool_response": {
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core/src/passkey.ts",
+      "oldString": "  input: { challengeId: string; response: AuthenticationResponseJSON },\n  now = Date.now(),\n): Promise<{ user: User; credential: Credential }> {\n  const expectedChallenge = await takeChallenge(storage, \"webauthn_authentication\", input.challengeId, \"*\", now);\n\n  const credential = await storage.getCredentialById(input.response.id);\n  if (!credential) throw new AuthError(\"not_found\", \"Unknown passkey.\", 400);\n\n  const verification = await verifyAuthenticationResponse({\n    response: input.response,",
+      "newString": "  input: { challengeId: string; response: unknown },\n  now = Date.now(),\n): Promise<{ user: User; credential: Credential }> {\n  const expectedChallenge = await takeChallenge(storage, \"webauthn_authentication\", input.challengeId, \"*\", now);\n  const response = input.response as AuthenticationResponseJSON;\n\n  const credential = await storage.getCredentialById(response.id);\n  if (!credential) throw new AuthError(\"not_found\", \"Unknown passkey.\", 400);\n\n  const verification = await verifyAuthenticationResponse({\n    response,",
+      "originalFile": "import {\n  generateAuthenticationOptions,\n  generateRegistrationOptions,\n  verifyAuthenticationResponse,\n  verifyRegistrationResponse,\n  type PublicKeyCredentialCreationOptionsJSON,\n  type PublicKeyCredentialRequestOptionsJSON,\n  type AuthenticationResponseJSON,\n  type RegistrationResponseJSON,\n} from \"@simplewebauthn/server\";\nimport { base64urlDecode, base64urlEncode, encodeUtf8, randomToken } from \"./crypto.js\";\nimport { AuthError } from \"./types.js\";\nimport type { Credential, StorageAdapter, User } from \"./types.js\";\n\n// WebAuthn passkey ceremonies. The ONLY module that touches @simplewebauthn.\n// Everything crosses our own types (User, Credential) so the dependency stays\n// swappable behind the package boundary.\n//\n// Challenges are persisted as short-lived verification rows (type\n// \"webauthn_*\"), looked up by an id carried in an HttpOnly cookie. We store the\n// challenge in `data`; the `hash` field is unused for ceremonies (the browser's\n// signed response is verified against the stored challenge, not a shared secret).\n\nconst CHALLENGE_TTL_MS = 5 * 60 * 1000;\n\ninterface RpParams {\n  rpID: string;\n  rpName: string;\n  origin: string | string[];\n}\n\n// ---- registration (add a passkey to an authenticated account) --------------\n\nexport async function startPasskeyRegistration(\n  storage: StorageAdapter,\n  rp: RpParams,\n  user: User,\n  now = Date.now(),\n): Promise<{ options: PublicKeyCredentialCreationOptionsJSON; challengeId: string }> {\n  const existing = await storage.getCredentialsByUserId(user.id);\n  const options = await generateRegistrationOptions({\n    rpName: rp.rpName,\n    rpID: rp.rpID,\n    userID: encodeUtf8(user.id),\n    userName: user.email,\n    userDisplayName: user.displayName ?? user.email,\n    attestationType: \"none\",\n    // Passkeys: resident/discoverable + platform-preferred, user verification required.\n    authenticatorSelection: {\n      residentKey: \"required\",\n      userVerification: \"preferred\",\n    },\n    excludeCredentials: existing.map((c) => ({\n      id: c.id,\n      transports: c.transports as AuthenticatorTransportsHint,\n    })),\n  });\n\n  const challengeId = await persistChallenge(\n    storage,\n    \"webauthn_registration\",\n    user.id,\n    options.challenge,\n    now,\n  );\n  return { options, challengeId };\n}\n\nexport async function finishPasskeyRegistration(\n  storage: StorageAdapter,\n  rp: RpParams,\n  input: { userId: string; challengeId: string; response: unknown; deviceName?: string },\n  now = Date.now(),\n): Promise<Credential> {\n  const expectedChallenge = await takeChallenge(storage, \"webauthn_registration\", input.challengeId, input.userId, now);\n\n  const verification = await verifyRegistrationResponse({\n    response: input.response as RegistrationResponseJSON,\n    expectedChallenge,\n    expectedOrigin: rp.origin,\n    expectedRPID: rp.rpID,\n    requireUserVerification: false,\n  });\n\n  if (!verification.verified || !verification.registrationInfo) {\n    throw new AuthError(\"invalid_token\", \"Passkey registration could not be verified.\", 400);\n  }\n\n  const { credential } = verification.registrationInfo;\n  const stored = await storage.createCredential({\n    id: credential.id,\n    userId: input.userId,\n    publicKey: base64urlEncode(credential.publicKey),\n    counter: credential.counter,\n    transports: credential.transports,\n    deviceName: input.deviceName ?? null,\n    createdAt: now,\n    lastUsedAt: now,\n  });\n  return stored;\n}\n\n// ---- authentication (usernameless / discoverable login) --------------------\n\nexport async function startPasskeyAuthentication(\n  storage: StorageAdapter,\n  rp: RpParams,\n  now = Date.now(),\n): Promise<{ options: PublicKeyCredentialRequestOptionsJSON; challengeId: string }> {\n  const options = await generateAuthenticationOptions({\n    rpID: rp.rpID,\n    userVerification: \"preferred\",\n    // Empty allowCredentials -> the browser offers all discoverable passkeys.\n  });\n  const challengeId = await persistChallenge(storage, \"webauthn_authentication\", \"*\", options.challenge, now);\n  return { options, challengeId };\n}\n\nexport async function finishPasskeyAuthentication(\n  storage: StorageAdapter,\n  rp: RpParams,\n  input: { challengeId: string; response: AuthenticationResponseJSON },\n  now = Date.now(),\n): Promise<{ user: User; credential: Credential }> {\n  const expectedChallenge = await takeChallenge(storage, \"webauthn_authentication\", input.challengeId, \"*\", now);\n\n  const credential = await storage.getCredentialById(input.response.id);\n  if (!credential) throw new AuthError(\"not_found\", \"Unknown passkey.\", 400);\n\n  const verification = await verifyAuthenticationResponse({\n    response: input.response,\n    expectedChallenge,\n    expectedOrigin: rp.origin,\n    expectedRPID: rp.rpID,\n    credential: {\n      id: credential.id,\n      publicKey: base64urlDecode(credential.publicKey),\n      counter: credential.counter,\n      transports: credential.transports as AuthenticatorTransportsHint,\n    },\n    requireUserVerification: false,\n  });\n\n  if (!verification.verified) {\n    throw new AuthError(\"invalid_token\", \"Passkey authentication failed.\", 400);\n  }\n\n  // Persist the advanced signature counter for clone detection.\n  await storage.updateCredentialCounter(credential.id, verification.authenticationInfo.newCounter, now);\n\n  const user = await storage.getUserById(credential.userId);\n  if (!user) throw new AuthError(\"not_found\", \"Account not found.\", 400);\n  return { user, credential };\n}\n\n// ---- challenge persistence helpers -----------------------------------------\n\nasync function persistChallenge(\n  storage: StorageAdapter,\n  type: \"webauthn_registration\" | \"webauthn_authentication\",\n  identifier: string,\n  challenge: string,\n  now: number,\n): Promise<string> {\n  const id = randomToken(16);\n  await storage.createVerification({\n    id,\n    identifier,\n    type,\n    hash: \"\", // unused for ceremonies\n    expiresAt: now + CHALLENGE_TTL_MS,\n    attempts: 0,\n    createdAt: now,\n    data: challenge,\n  });\n  return id;\n}\n\nasync function takeChallenge(\n  storage: StorageAdapter,\n  type: \"webauthn_registration\" | \"webauthn_authentication\",\n  id: string,\n  expectedIdentifier: string,\n  now: number,\n): Promise<string> {\n  const v = await storage.getVerification(id);\n  if (!v || v.type !== type || v.expiresAt < now || !v.data) {\n    throw new AuthError(\"expired\", \"This passkey request expired. Try again.\", 400);\n  }\n  if (expectedIdentifier !== \"*\" && v.identifier !== expectedIdentifier) {\n    throw new AuthError(\"bad_request\", \"Passkey request mismatch.\", 400);\n  }\n  await storage.deleteVerification(id);\n  return v.data;\n}\n\n// `transports` on stored credentials is a loose string[]; @simplewebauthn wants\n// its own hint union. We narrow at the boundary rather than leak its types out.\ntype AuthenticatorTransportsHint = Parameters<\n  typeof generateAuthenticationOptions\n>[0] extends { allowCredentials?: Array<{ transports?: infer T }> }\n  ? T\n  : never;\n",
+      "structuredPatch": [
+        {
+          "oldStart": 119,
+          "oldLines": 16,
+          "newStart": 119,
+          "newLines": 17,
+          "lines": [
+            " export async function finishPasskeyAuthentication(",
+            "   storage: StorageAdapter,",
+            "   rp: RpParams,",
+            "-  input: { challengeId: string; response: AuthenticationResponseJSON },",
+            "+  input: { challengeId: string; response: unknown },",
+            "   now = Date.now(),",
+            " ): Promise<{ user: User; credential: Credential }> {",
+            "   const expectedChallenge = await takeChallenge(storage, \"webauthn_authentication\", input.challengeId, \"*\", now);",
+            "+  const response = input.response as AuthenticationResponseJSON;",
+            " ",
+            "-  const credential = await storage.getCredentialById(input.response.id);",
+            "+  const credential = await storage.getCredentialById(response.id);",
+            "   if (!credential) throw new AuthError(\"not_found\", \"Unknown passkey.\", 400);",
+            " ",
+            "   const verification = await verifyAuthenticationResponse({",
+            "-    response: input.response,",
+            "+    response,",
+            "     expectedChallenge,",
+            "     expectedOrigin: rp.origin,",
+            "     expectedRPID: rp.rpID,"
+          ]
+        }
+      ],
+      "userModified": false,
+      "replaceAll": false
+    },
+    "tool_use_id": "toolu_01WJyvxqyvJ3h28GTVF5EmZm",
+    "duration_ms": 4
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "795ea9b2-9fc2-45bb-a555-f25dcef53920",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "bunx tsc --noEmit 2>&1 | head -30",
+      "description": "Re-typecheck the core package"
+    },
+    "tool_response": {
+      "stdout": "",
+      "stderr": "",
+      "interrupted": false,
+      "isImage": false,
+      "noOutputExpected": false
+    },
+    "tool_use_id": "toolu_01PRjq214jNpr9VkaroYaEUd",
+    "duration_ms": 414
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "795ea9b2-9fc2-45bb-a555-f25dcef53920",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "bunx tsc --noEmit && echo \"TYPECHECK OK\"",
+      "description": "Confirm core typechecks clean"
+    },
+    "tool_response": {
+      "stdout": "TYPECHECK OK",
+      "stderr": "",
+      "interrupted": false,
+      "isImage": false,
+      "noOutputExpected": false
+    },
+    "tool_use_id": "toolu_01Xm6QeSRDvh9w3x3GRuAjJY",
+    "duration_ms": 387
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "795ea9b2-9fc2-45bb-a555-f25dcef53920",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "bunx tsc --noEmit && echo \"=== CORE TYPECHECK OK ===\" && bunx tsup 2>&1 | tail -15",
+      "description": "Typecheck and build the core package"
+    },
+    "tool_response": {
+      "stdout": "=== CORE TYPECHECK OK ===\nCLI Building entry: src/index.ts, src/testing.ts\nCLI Using tsconfig: tsconfig.json\nCLI tsup v8.5.1\nCLI Using tsup config: /Users/jbwashington/Developer/projects/passwordless-auth/packages/core/tsup.config.ts\nCLI Target: es2022\nCLI Cleaning output folder\nESM Build start\nESM dist/testing.js 3.16 KB\nESM dist/index.js   26.67 KB\nESM \u26a1\ufe0f Build success in 12ms\nDTS Build start\nDTS \u26a1\ufe0f Build success in 584ms\nDTS dist/index.d.ts          3.67 KB\nDTS dist/testing.d.ts        2.44 KB\nDTS dist/types-BhuNCxXH.d.ts 6.67 KB",
+      "stderr": "",
+      "interrupted": false,
+      "isImage": false,
+      "noOutputExpected": false
+    },
+    "tool_use_id": "toolu_011oB81cMjPVBWpsADKDbip6",
+    "duration_ms": 2013
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "795ea9b2-9fc2-45bb-a555-f25dcef53920",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core/test/flow.test.ts",
+      "content": "import { describe, expect, test } from \"bun:test\";\nimport { createAuth } from \"../src/auth.js\";\nimport { CaptureEmail, MemoryStorage } from \"../src/testing.js\";\n\nconst BASE = \"https://app.example.com\";\n\nfunction makeAuth(overrides = {}) {\n  const storage = new MemoryStorage();\n  const email = new CaptureEmail();\n  const auth = createAuth({\n    storage,\n    email,\n    secret: \"test-secret-of-sufficient-length-1234\",\n    rpID: \"example.com\",\n    rpName: \"Example\",\n    origin: BASE,\n    magicLink: { from: \"auth@example.com\" },\n    allowedEmails: [\"allowed@example.com\"],\n    ...overrides,\n  });\n  return { auth, storage, email };\n}\n\n// Minimal cookie jar so we can chain requests like a browser would.\nfunction jar() {\n  const store: Record<string, string> = {};\n  return {\n    absorb(res: Response) {\n      for (const sc of res.headers.getSetCookie()) {\n        const [pair] = sc.split(\";\");\n        const eq = pair!.indexOf(\"=\");\n        const k = pair!.slice(0, eq);\n        const v = pair!.slice(eq + 1);\n        if (v === \"\") delete store[k!];\n        else store[k!] = v;\n      }\n    },\n    header() {\n      return Object.entries(store).map(([k, v]) => `${k}=${v}`).join(\"; \");\n    },\n  };\n}\n\nfunction req(path: string, init: RequestInit & { cookie?: string } = {}) {\n  const headers = new Headers(init.headers);\n  headers.set(\"content-type\", \"application/json\");\n  if (init.cookie) headers.set(\"cookie\", init.cookie);\n  return new Request(BASE + path, { ...init, headers });\n}\n\ndescribe(\"magic link + email OTP 2FA\", () => {\n  test(\"full happy path issues an authenticated session only after OTP\", async () => {\n    const { auth, email } = makeAuth();\n    const c = jar();\n\n    // 1. request a magic link\n    const start = await auth.handler(req(\"/api/auth/magic-link/start\", {\n      method: \"POST\",\n      body: JSON.stringify({ email: \"allowed@example.com\" }),\n    }));\n    expect(start!.status).toBe(200);\n    const linkMail = email.last!;\n    expect(linkMail.to).toBe(\"allowed@example.com\");\n    const link = /(https:\\/\\/[^\\s\"]+magic-link\\/verify[^\\s\"]*)/.exec(linkMail.text)![1]!;\n    const linkUrl = new URL(link);\n\n    // 2. click the link -> pending session + OTP emailed\n    const verify = await auth.handler(req(linkUrl.pathname + linkUrl.search));\n    expect(verify!.status).toBe(302);\n    expect(verify!.headers.get(\"location\")).toContain(\"auth=otp\");\n    c.absorb(verify!);\n\n    // 3. session exists but MFA not yet satisfied\n    const pending = await auth.handler(req(\"/api/auth/session\", { cookie: c.header() }));\n    const pendingBody = await pending!.json();\n    expect(pendingBody).toMatchObject({ authenticated: false, mfaPending: true });\n\n    // 4. read the OTP from the second email and submit it\n    const code = /(\\d[\\d ]{4,}\\d)/.exec(email.last!.subject)?.[1]?.replace(/\\s/g, \"\")\n      ?? /(\\d{6})/.exec(email.last!.text)![1]!;\n    const otp = await auth.handler(req(\"/api/auth/otp/verify\", {\n      method: \"POST\",\n      cookie: c.header(),\n      body: JSON.stringify({ code }),\n    }));\n    expect(otp!.status).toBe(200);\n    c.absorb(otp!);\n\n    // 5. now fully authenticated\n    const me = await auth.handler(req(\"/api/auth/session\", { cookie: c.header() }));\n    const meBody = await me!.json();\n    expect(meBody).toMatchObject({ authenticated: true, user: { email: \"allowed@example.com\" } });\n  });\n\n  test(\"wrong OTP is rejected and does not satisfy MFA\", async () => {\n    const { auth } = makeAuth();\n    const c = jar();\n    await auth.handler(req(\"/api/auth/magic-link/start\", {\n      method: \"POST\",\n      body: JSON.stringify({ email: \"allowed@example.com\" }),\n    }));\n    // reach into storage via a fresh verify using the captured link\n    const { email } = makeAuth();\n    void email;\n    // Re-run start on the same auth to capture link\n    // (simpler: drive through the same instance)\n    const { auth: a2, email: e2 } = makeAuth();\n    await a2.handler(req(\"/api/auth/magic-link/start\", { method: \"POST\", body: JSON.stringify({ email: \"allowed@example.com\" }) }));\n    const link = /(https:\\/\\/[^\\s\"]+verify[^\\s\"]*)/.exec(e2.last!.text)![1]!;\n    const u = new URL(link);\n    const verify = await a2.handler(req(u.pathname + u.search));\n    c.absorb(verify!);\n    const bad = await a2.handler(req(\"/api/auth/otp/verify\", {\n      method: \"POST\",\n      cookie: c.header(),\n      body: JSON.stringify({ code: \"000000\" }),\n    }));\n    expect(bad!.status).toBe(400);\n    const me = await a2.handler(req(\"/api/auth/session\", { cookie: c.header() }));\n    expect((await me!.json()).authenticated).toBe(false);\n  });\n\n  test(\"non-allowlisted email is denied at verify\", async () => {\n    const { auth, email } = makeAuth();\n    // start returns ok (no enumeration) but sends nothing for disallowed email\n    const start = await auth.handler(req(\"/api/auth/magic-link/start\", {\n      method: \"POST\",\n      body: JSON.stringify({ email: \"stranger@evil.com\" }),\n    }));\n    expect(start!.status).toBe(200);\n    expect(email.sent.length).toBe(0);\n  });\n\n  test(\"secondFactor:off logs in directly after the link\", async () => {\n    const { auth, email } = makeAuth({ secondFactor: \"off\" });\n    const c = jar();\n    await auth.handler(req(\"/api/auth/magic-link/start\", { method: \"POST\", body: JSON.stringify({ email: \"allowed@example.com\" }) }));\n    const link = /(https:\\/\\/[^\\s\"]+verify[^\\s\"]*)/.exec(email.last!.text)![1]!;\n    const u = new URL(link);\n    const verify = await auth.handler(req(u.pathname + u.search));\n    expect(verify!.headers.get(\"location\")).toContain(\"auth=ok\");\n    c.absorb(verify!);\n    const me = await auth.handler(req(\"/api/auth/session\", { cookie: c.header() }));\n    expect((await me!.json()).authenticated).toBe(true);\n  });\n});\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core/test/flow.test.ts",
+      "content": "import { describe, expect, test } from \"bun:test\";\nimport { createAuth } from \"../src/auth.js\";\nimport { CaptureEmail, MemoryStorage } from \"../src/testing.js\";\n\nconst BASE = \"https://app.example.com\";\n\nfunction makeAuth(overrides = {}) {\n  const storage = new MemoryStorage();\n  const email = new CaptureEmail();\n  const auth = createAuth({\n    storage,\n    email,\n    secret: \"test-secret-of-sufficient-length-1234\",\n    rpID: \"example.com\",\n    rpName: \"Example\",\n    origin: BASE,\n    magicLink: { from: \"auth@example.com\" },\n    allowedEmails: [\"allowed@example.com\"],\n    ...overrides,\n  });\n  return { auth, storage, email };\n}\n\n// Minimal cookie jar so we can chain requests like a browser would.\nfunction jar() {\n  const store: Record<string, string> = {};\n  return {\n    absorb(res: Response) {\n      for (const sc of res.headers.getSetCookie()) {\n        const [pair] = sc.split(\";\");\n        const eq = pair!.indexOf(\"=\");\n        const k = pair!.slice(0, eq);\n        const v = pair!.slice(eq + 1);\n        if (v === \"\") delete store[k!];\n        else store[k!] = v;\n      }\n    },\n    header() {\n      return Object.entries(store).map(([k, v]) => `${k}=${v}`).join(\"; \");\n    },\n  };\n}\n\nfunction req(path: string, init: RequestInit & { cookie?: string } = {}) {\n  const headers = new Headers(init.headers);\n  headers.set(\"content-type\", \"application/json\");\n  if (init.cookie) headers.set(\"cookie\", init.cookie);\n  return new Request(BASE + path, { ...init, headers });\n}\n\ndescribe(\"magic link + email OTP 2FA\", () => {\n  test(\"full happy path issues an authenticated session only after OTP\", async () => {\n    const { auth, email } = makeAuth();\n    const c = jar();\n\n    // 1. request a magic link\n    const start = await auth.handler(req(\"/api/auth/magic-link/start\", {\n      method: \"POST\",\n      body: JSON.stringify({ email: \"allowed@example.com\" }),\n    }));\n    expect(start!.status).toBe(200);\n    const linkMail = email.last!;\n    expect(linkMail.to).toBe(\"allowed@example.com\");\n    const link = /(https:\\/\\/[^\\s\"]+magic-link\\/verify[^\\s\"]*)/.exec(linkMail.text)![1]!;\n    const linkUrl = new URL(link);\n\n    // 2. click the link -> pending session + OTP emailed\n    const verify = await auth.handler(req(linkUrl.pathname + linkUrl.search));\n    expect(verify!.status).toBe(302);\n    expect(verify!.headers.get(\"location\")).toContain(\"auth=otp\");\n    c.absorb(verify!);\n\n    // 3. session exists but MFA not yet satisfied\n    const pending = await auth.handler(req(\"/api/auth/session\", { cookie: c.header() }));\n    const pendingBody = await pending!.json();\n    expect(pendingBody).toMatchObject({ authenticated: false, mfaPending: true });\n\n    // 4. read the OTP from the second email and submit it\n    const code = /(\\d[\\d ]{4,}\\d)/.exec(email.last!.subject)?.[1]?.replace(/\\s/g, \"\")\n      ?? /(\\d{6})/.exec(email.last!.text)![1]!;\n    const otp = await auth.handler(req(\"/api/auth/otp/verify\", {\n      method: \"POST\",\n      cookie: c.header(),\n      body: JSON.stringify({ code }),\n    }));\n    expect(otp!.status).toBe(200);\n    c.absorb(otp!);\n\n    // 5. now fully authenticated\n    const me = await auth.handler(req(\"/api/auth/session\", { cookie: c.header() }));\n    const meBody = await me!.json();\n    expect(meBody).toMatchObject({ authenticated: true, user: { email: \"allowed@example.com\" } });\n  });\n\n  test(\"wrong OTP is rejected and does not satisfy MFA\", async () => {\n    const { auth } = makeAuth();\n    const c = jar();\n    await auth.handler(req(\"/api/auth/magic-link/start\", {\n      method: \"POST\",\n      body: JSON.stringify({ email: \"allowed@example.com\" }),\n    }));\n    // reach into storage via a fresh verify using the captured link\n    const { email } = makeAuth();\n    void email;\n    // Re-run start on the same auth to capture link\n    // (simpler: drive through the same instance)\n    const { auth: a2, email: e2 } = makeAuth();\n    await a2.handler(req(\"/api/auth/magic-link/start\", { method: \"POST\", body: JSON.stringify({ email: \"allowed@example.com\" }) }));\n    const link = /(https:\\/\\/[^\\s\"]+verify[^\\s\"]*)/.exec(e2.last!.text)![1]!;\n    const u = new URL(link);\n    const verify = await a2.handler(req(u.pathname + u.search));\n    c.absorb(verify!);\n    const bad = await a2.handler(req(\"/api/auth/otp/verify\", {\n      method: \"POST\",\n      cookie: c.header(),\n      body: JSON.stringify({ code: \"000000\" }),\n    }));\n    expect(bad!.status).toBe(400);\n    const me = await a2.handler(req(\"/api/auth/session\", { cookie: c.header() }));\n    expect((await me!.json()).authenticated).toBe(false);\n  });\n\n  test(\"non-allowlisted email is denied at verify\", async () => {\n    const { auth, email } = makeAuth();\n    // start returns ok (no enumeration) but sends nothing for disallowed email\n    const start = await auth.handler(req(\"/api/auth/magic-link/start\", {\n      method: \"POST\",\n      body: JSON.stringify({ email: \"stranger@evil.com\" }),\n    }));\n    expect(start!.status).toBe(200);\n    expect(email.sent.length).toBe(0);\n  });\n\n  test(\"secondFactor:off logs in directly after the link\", async () => {\n    const { auth, email } = makeAuth({ secondFactor: \"off\" });\n    const c = jar();\n    await auth.handler(req(\"/api/auth/magic-link/start\", { method: \"POST\", body: JSON.stringify({ email: \"allowed@example.com\" }) }));\n    const link = /(https:\\/\\/[^\\s\"]+verify[^\\s\"]*)/.exec(email.last!.text)![1]!;\n    const u = new URL(link);\n    const verify = await auth.handler(req(u.pathname + u.search));\n    expect(verify!.headers.get(\"location\")).toContain(\"auth=ok\");\n    c.absorb(verify!);\n    const me = await auth.handler(req(\"/api/auth/session\", { cookie: c.header() }));\n    expect((await me!.json()).authenticated).toBe(true);\n  });\n});\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_01WMMCTHuJQZsZL1zHqghVmK",
+    "duration_ms": 6
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "795ea9b2-9fc2-45bb-a555-f25dcef53920",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core/test/flow.test.ts",
+      "old_string": "  test(\"wrong OTP is rejected and does not satisfy MFA\", async () => {\n    const { auth } = makeAuth();\n    const c = jar();\n    await auth.handler(req(\"/api/auth/magic-link/start\", {\n      method: \"POST\",\n      body: JSON.stringify({ email: \"allowed@example.com\" }),\n    }));\n    // reach into storage via a fresh verify using the captured link\n    const { email } = makeAuth();\n    void email;\n    // Re-run start on the same auth to capture link\n    // (simpler: drive through the same instance)\n    const { auth: a2, email: e2 } = makeAuth();\n    await a2.handler(req(\"/api/auth/magic-link/start\", { method: \"POST\", body: JSON.stringify({ email: \"allowed@example.com\" }) }));\n    const link = /(https:\\/\\/[^\\s\"]+verify[^\\s\"]*)/.exec(e2.last!.text)![1]!;\n    const u = new URL(link);\n    const verify = await a2.handler(req(u.pathname + u.search));\n    c.absorb(verify!);\n    const bad = await a2.handler(req(\"/api/auth/otp/verify\", {\n      method: \"POST\",\n      cookie: c.header(),\n      body: JSON.stringify({ code: \"000000\" }),\n    }));\n    expect(bad!.status).toBe(400);\n    const me = await a2.handler(req(\"/api/auth/session\", { cookie: c.header() }));\n    expect((await me!.json()).authenticated).toBe(false);\n  });",
+      "new_string": "  test(\"wrong OTP is rejected and does not satisfy MFA\", async () => {\n    const { auth, email } = makeAuth();\n    const c = jar();\n    await auth.handler(req(\"/api/auth/magic-link/start\", {\n      method: \"POST\",\n      body: JSON.stringify({ email: \"allowed@example.com\" }),\n    }));\n    const link = /(https:\\/\\/[^\\s\"]+verify[^\\s\"]*)/.exec(email.last!.text)![1]!;\n    const u = new URL(link);\n    const verify = await auth.handler(req(u.pathname + u.search));\n    c.absorb(verify!);\n\n    const bad = await auth.handler(req(\"/api/auth/otp/verify\", {\n      method: \"POST\",\n      cookie: c.header(),\n      body: JSON.stringify({ code: \"000000\" }),\n    }));\n    expect(bad!.status).toBe(400);\n\n    const me = await auth.handler(req(\"/api/auth/session\", { cookie: c.header() }));\n    expect((await me!.json()).authenticated).toBe(false);\n  });",
+      "replace_all": false
+    },
+    "tool_response": {
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core/test/flow.test.ts",
+      "oldString": "  test(\"wrong OTP is rejected and does not satisfy MFA\", async () => {\n    const { auth } = makeAuth();\n    const c = jar();\n    await auth.handler(req(\"/api/auth/magic-link/start\", {\n      method: \"POST\",\n      body: JSON.stringify({ email: \"allowed@example.com\" }),\n    }));\n    // reach into storage via a fresh verify using the captured link\n    const { email } = makeAuth();\n    void email;\n    // Re-run start on the same auth to capture link\n    // (simpler: drive through the same instance)\n    const { auth: a2, email: e2 } = makeAuth();\n    await a2.handler(req(\"/api/auth/magic-link/start\", { method: \"POST\", body: JSON.stringify({ email: \"allowed@example.com\" }) }));\n    const link = /(https:\\/\\/[^\\s\"]+verify[^\\s\"]*)/.exec(e2.last!.text)![1]!;\n    const u = new URL(link);\n    const verify = await a2.handler(req(u.pathname + u.search));\n    c.absorb(verify!);\n    const bad = await a2.handler(req(\"/api/auth/otp/verify\", {\n      method: \"POST\",\n      cookie: c.header(),\n      body: JSON.stringify({ code: \"000000\" }),\n    }));\n    expect(bad!.status).toBe(400);\n    const me = await a2.handler(req(\"/api/auth/session\", { cookie: c.header() }));\n    expect((await me!.json()).authenticated).toBe(false);\n  });",
+      "newString": "  test(\"wrong OTP is rejected and does not satisfy MFA\", async () => {\n    const { auth, email } = makeAuth();\n    const c = jar();\n    await auth.handler(req(\"/api/auth/magic-link/start\", {\n      method: \"POST\",\n      body: JSON.stringify({ email: \"allowed@example.com\" }),\n    }));\n    const link = /(https:\\/\\/[^\\s\"]+verify[^\\s\"]*)/.exec(email.last!.text)![1]!;\n    const u = new URL(link);\n    const verify = await auth.handler(req(u.pathname + u.search));\n    c.absorb(verify!);\n\n    const bad = await auth.handler(req(\"/api/auth/otp/verify\", {\n      method: \"POST\",\n      cookie: c.header(),\n      body: JSON.stringify({ code: \"000000\" }),\n    }));\n    expect(bad!.status).toBe(400);\n\n    const me = await auth.handler(req(\"/api/auth/session\", { cookie: c.header() }));\n    expect((await me!.json()).authenticated).toBe(false);\n  });",
+      "originalFile": "import { describe, expect, test } from \"bun:test\";\nimport { createAuth } from \"../src/auth.js\";\nimport { CaptureEmail, MemoryStorage } from \"../src/testing.js\";\n\nconst BASE = \"https://app.example.com\";\n\nfunction makeAuth(overrides = {}) {\n  const storage = new MemoryStorage();\n  const email = new CaptureEmail();\n  const auth = createAuth({\n    storage,\n    email,\n    secret: \"test-secret-of-sufficient-length-1234\",\n    rpID: \"example.com\",\n    rpName: \"Example\",\n    origin: BASE,\n    magicLink: { from: \"auth@example.com\" },\n    allowedEmails: [\"allowed@example.com\"],\n    ...overrides,\n  });\n  return { auth, storage, email };\n}\n\n// Minimal cookie jar so we can chain requests like a browser would.\nfunction jar() {\n  const store: Record<string, string> = {};\n  return {\n    absorb(res: Response) {\n      for (const sc of res.headers.getSetCookie()) {\n        const [pair] = sc.split(\";\");\n        const eq = pair!.indexOf(\"=\");\n        const k = pair!.slice(0, eq);\n        const v = pair!.slice(eq + 1);\n        if (v === \"\") delete store[k!];\n        else store[k!] = v;\n      }\n    },\n    header() {\n      return Object.entries(store).map(([k, v]) => `${k}=${v}`).join(\"; \");\n    },\n  };\n}\n\nfunction req(path: string, init: RequestInit & { cookie?: string } = {}) {\n  const headers = new Headers(init.headers);\n  headers.set(\"content-type\", \"application/json\");\n  if (init.cookie) headers.set(\"cookie\", init.cookie);\n  return new Request(BASE + path, { ...init, headers });\n}\n\ndescribe(\"magic link + email OTP 2FA\", () => {\n  test(\"full happy path issues an authenticated session only after OTP\", async () => {\n    const { auth, email } = makeAuth();\n    const c = jar();\n\n    // 1. request a magic link\n    const start = await auth.handler(req(\"/api/auth/magic-link/start\", {\n      method: \"POST\",\n      body: JSON.stringify({ email: \"allowed@example.com\" }),\n    }));\n    expect(start!.status).toBe(200);\n    const linkMail = email.last!;\n    expect(linkMail.to).toBe(\"allowed@example.com\");\n    const link = /(https:\\/\\/[^\\s\"]+magic-link\\/verify[^\\s\"]*)/.exec(linkMail.text)![1]!;\n    const linkUrl = new URL(link);\n\n    // 2. click the link -> pending session + OTP emailed\n    const verify = await auth.handler(req(linkUrl.pathname + linkUrl.search));\n    expect(verify!.status).toBe(302);\n    expect(verify!.headers.get(\"location\")).toContain(\"auth=otp\");\n    c.absorb(verify!);\n\n    // 3. session exists but MFA not yet satisfied\n    const pending = await auth.handler(req(\"/api/auth/session\", { cookie: c.header() }));\n    const pendingBody = await pending!.json();\n    expect(pendingBody).toMatchObject({ authenticated: false, mfaPending: true });\n\n    // 4. read the OTP from the second email and submit it\n    const code = /(\\d[\\d ]{4,}\\d)/.exec(email.last!.subject)?.[1]?.replace(/\\s/g, \"\")\n      ?? /(\\d{6})/.exec(email.last!.text)![1]!;\n    const otp = await auth.handler(req(\"/api/auth/otp/verify\", {\n      method: \"POST\",\n      cookie: c.header(),\n      body: JSON.stringify({ code }),\n    }));\n    expect(otp!.status).toBe(200);\n    c.absorb(otp!);\n\n    // 5. now fully authenticated\n    const me = await auth.handler(req(\"/api/auth/session\", { cookie: c.header() }));\n    const meBody = await me!.json();\n    expect(meBody).toMatchObject({ authenticated: true, user: { email: \"allowed@example.com\" } });\n  });\n\n  test(\"wrong OTP is rejected and does not satisfy MFA\", async () => {\n    const { auth } = makeAuth();\n    const c = jar();\n    await auth.handler(req(\"/api/auth/magic-link/start\", {\n      method: \"POST\",\n      body: JSON.stringify({ email: \"allowed@example.com\" }),\n    }));\n    // reach into storage via a fresh verify using the captured link\n    const { email } = makeAuth();\n    void email;\n    // Re-run start on the same auth to capture link\n    // (simpler: drive through the same instance)\n    const { auth: a2, email: e2 } = makeAuth();\n    await a2.handler(req(\"/api/auth/magic-link/start\", { method: \"POST\", body: JSON.stringify({ email: \"allowed@example.com\" }) }));\n    const link = /(https:\\/\\/[^\\s\"]+verify[^\\s\"]*)/.exec(e2.last!.text)![1]!;\n    const u = new URL(link);\n    const verify = await a2.handler(req(u.pathname + u.search));\n    c.absorb(verify!);\n    const bad = await a2.handler(req(\"/api/auth/otp/verify\", {\n      method: \"POST\",\n      cookie: c.header(),\n      body: JSON.stringify({ code: \"000000\" }),\n    }));\n    expect(bad!.status).toBe(400);\n    const me = await a2.handler(req(\"/api/auth/session\", { cookie: c.header() }));\n    expect((await me!.json()).authenticated).toBe(false);\n  });\n\n  test(\"non-allowlisted email is denied at verify\", async () => {\n    const { auth, email } = makeAuth();\n    // start returns ok (no enumeration) but sends nothing for disallowed email\n    const start = await auth.handler(req(\"/api/auth/magic-link/start\", {\n      method: \"POST\",\n      body: JSON.stringify({ email: \"stranger@evil.com\" }),\n    }));\n    expect(start!.status).toBe(200);\n    expect(email.sent.length).toBe(0);\n  });\n\n  test(\"secondFactor:off logs in directly after the link\", async () => {\n    const { auth, email } = makeAuth({ secondFactor: \"off\" });\n    const c = jar();\n    await auth.handler(req(\"/api/auth/magic-link/start\", { method: \"POST\", body: JSON.stringify({ email: \"allowed@example.com\" }) }));\n    const link = /(https:\\/\\/[^\\s\"]+verify[^\\s\"]*)/.exec(email.last!.text)![1]!;\n    const u = new URL(link);\n    const verify = await auth.handler(req(u.pathname + u.search));\n    expect(verify!.headers.get(\"location\")).toContain(\"auth=ok\");\n    c.absorb(verify!);\n    const me = await auth.handler(req(\"/api/auth/session\", { cookie: c.header() }));\n    expect((await me!.json()).authenticated).toBe(true);\n  });\n});\n",
+      "structuredPatch": [
+        {
+          "oldStart": 93,
+          "oldLines": 30,
+          "newStart": 93,
+          "newLines": 25,
+          "lines": [
+            "   });",
+            " ",
+            "   test(\"wrong OTP is rejected and does not satisfy MFA\", async () => {",
+            "-    const { auth } = makeAuth();",
+            "+    const { auth, email } = makeAuth();",
+            "     const c = jar();",
+            "     await auth.handler(req(\"/api/auth/magic-link/start\", {",
+            "       method: \"POST\",",
+            "       body: JSON.stringify({ email: \"allowed@example.com\" }),",
+            "     }));",
+            "-    // reach into storage via a fresh verify using the captured link",
+            "-    const { email } = makeAuth();",
+            "-    void email;",
+            "-    // Re-run start on the same auth to capture link",
+            "-    // (simpler: drive through the same instance)",
+            "-    const { auth: a2, email: e2 } = makeAuth();",
+            "-    await a2.handler(req(\"/api/auth/magic-link/start\", { method: \"POST\", body: JSON.stringify({ email: \"allowed@example.com\" }) }));",
+            "-    const link = /(https:\\/\\/[^\\s\"]+verify[^\\s\"]*)/.exec(e2.last!.text)![1]!;",
+            "+    const link = /(https:\\/\\/[^\\s\"]+verify[^\\s\"]*)/.exec(email.last!.text)![1]!;",
+            "     const u = new URL(link);",
+            "-    const verify = await a2.handler(req(u.pathname + u.search));",
+            "+    const verify = await auth.handler(req(u.pathname + u.search));",
+            "     c.absorb(verify!);",
+            "-    const bad = await a2.handler(req(\"/api/auth/otp/verify\", {",
+            "+",
+            "+    const bad = await auth.handler(req(\"/api/auth/otp/verify\", {",
+            "       method: \"POST\",",
+            "       cookie: c.header(),",
+            "       body: JSON.stringify({ code: \"000000\" }),",
+            "     }));",
+            "     expect(bad!.status).toBe(400);",
+            "-    const me = await a2.handler(req(\"/api/auth/session\", { cookie: c.header() }));",
+            "+",
+            "+    const me = await auth.handler(req(\"/api/auth/session\", { cookie: c.header() }));",
+            "     expect((await me!.json()).authenticated).toBe(false);",
+            "   });",
+            " "
+          ]
+        }
+      ],
+      "userModified": false,
+      "replaceAll": false
+    },
+    "tool_use_id": "toolu_011bxB2G1Tfh7emU5kCrzGwn",
+    "duration_ms": 4
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "795ea9b2-9fc2-45bb-a555-f25dcef53920",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "bun test 2>&1 | tail -30",
+      "description": "Run the core flow tests"
+    },
+    "tool_response": {
+      "stdout": "bun test v1.3.14 (0d9b296a)\n\n 4 pass\n 0 fail\n 13 expect() calls\nRan 4 tests across 1 file. [96.00ms]",
+      "stderr": "",
+      "interrupted": false,
+      "isImage": false,
+      "noOutputExpected": false
+    },
+    "tool_use_id": "toolu_015E8oFr37NMEMujnDHDDR24",
+    "duration_ms": 117
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "795ea9b2-9fc2-45bb-a555-f25dcef53920",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/README.md",
+      "content": "# passwordless-auth\n\n**Sovereign, passwordless authentication you own.** Passkeys + magic links with\nemail 2FA, and nothing you don't control. Drop it into any React, Astro,\nNext/OpenNext app \u2014 or run it as a forward-auth gateway in front of your\nself-hosted services. Runs on Node, Bun, Deno, and Cloudflare Workers.\n\n> Auth you *own* \u2014 no hosted provider, no per-MAU pricing, and **no platform\n> owner in your dependency tree.**\n\n## Why it exists\n\nEvery internal tool and SaaS needs the same thing: let real people in, securely,\nwithout passwords. The usual answers are a hosted service you rent (Auth0, Clerk),\nor a library a competitor just acquired. This is neither \u2014 it's a small, auditable\ncore you drop in and keep.\n\n## Sovereign by design\n\nThe entire auth surface hides behind one stable API (`createAuth()`), so the\nengine underneath is swappable. The dependency budget is deliberately tiny:\n\n| Concern | What we use | Governance |\n| --- | --- | --- |\n| Passkeys / WebAuthn | [`@simplewebauthn/server`](https://simplewebauthn.dev) | community, MIT \u2014 the one thing you should never hand-roll |\n| TOTP (optional 2FA) | [`otpauth`](https://github.com/hectorm/otpauth) | zero-dependency, edge-first |\n| Sessions, magic links, OTP, HMAC | **WebCrypto** | no dependency at all |\n\nNo password hashing, no OAuth-app dance required, no owner who can change the terms.\n\n## Features\n\n- \ud83d\udd11 **Passkeys** (discoverable/usernameless WebAuthn) \u2014 the primary factor\n- \u2709\ufe0f **Magic links** with a **one-time email code (2FA)** on link access\n- \ud83d\udcf1 Optional **TOTP** authenticator 2FA + recovery codes\n- \ud83c\udf6a Opaque, **revocable** server-side sessions (not stateless JWTs)\n- \ud83d\udee1\ufe0f Rate limiting, single-use attempt-capped codes, constant-time compares,\n  no account enumeration, email allowlist gate\n- \ud83d\udd0c Pluggable **storage** (D1 \u00b7 SQLite \u00b7 Postgres \u00b7 KV) and **email**\n  (Cloudflare Email \u00b7 Resend \u00b7 SMTP \u00b7 Mailgun)\n- \ud83c\udf10 Optional **forward-auth gateway** for Caddy / nginx / Traefik \u2014 protect any\n  self-hosted service with zero per-service code\n\n## Packages\n\n| Package | Status | Purpose |\n| --- | --- | --- |\n| `@passwordless-auth/core` | \u2705 built | Runtime-agnostic engine + Fetch handler |\n| `@passwordless-auth/react` | \u23f3 | `<PasswordlessLogin/>` + hooks |\n| `@passwordless-auth/gateway` | \u23f3 | Caddy/nginx forward-auth server |\n| `adapters-storage/*` | \u23f3 | D1 \u00b7 SQLite \u00b7 Postgres \u00b7 KV |\n| `adapters-email/*` | \u23f3 | Cloudflare Email \u00b7 Resend \u00b7 SMTP \u00b7 Mailgun |\n\n## Quick taste (core)\n\n```ts\nimport { createAuth } from \"@passwordless-auth/core\";\n\nconst auth = createAuth({\n  storage, email,                       // your adapters\n  secret: env.AUTH_SECRET,\n  rpID: \"example.com\",\n  rpName: \"Example\",\n  origin: \"https://example.com\",\n  magicLink: { from: \"auth@example.com\" },\n  secondFactor: \"otp\",                  // email code as the link's 2FA step\n  allowedEmails: [\"@example.com\"],      // optional private gate\n});\n\n// Mount on your routes \u2014 one handler owns /api/auth/*\nexport default {\n  async fetch(request) {\n    return (await auth.handler(request)) ?? serveApp(request);\n  },\n};\n\n// Anywhere in your app:\nconst who = await auth.getSession(request); // { session, user } | null\n```\n\n> Package scope `@passwordless-auth/*` is a placeholder \u2014 rename before publish.\n\n## License\n\nMIT.\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/README.md",
+      "content": "# passwordless-auth\n\n**Sovereign, passwordless authentication you own.** Passkeys + magic links with\nemail 2FA, and nothing you don't control. Drop it into any React, Astro,\nNext/OpenNext app \u2014 or run it as a forward-auth gateway in front of your\nself-hosted services. Runs on Node, Bun, Deno, and Cloudflare Workers.\n\n> Auth you *own* \u2014 no hosted provider, no per-MAU pricing, and **no platform\n> owner in your dependency tree.**\n\n## Why it exists\n\nEvery internal tool and SaaS needs the same thing: let real people in, securely,\nwithout passwords. The usual answers are a hosted service you rent (Auth0, Clerk),\nor a library a competitor just acquired. This is neither \u2014 it's a small, auditable\ncore you drop in and keep.\n\n## Sovereign by design\n\nThe entire auth surface hides behind one stable API (`createAuth()`), so the\nengine underneath is swappable. The dependency budget is deliberately tiny:\n\n| Concern | What we use | Governance |\n| --- | --- | --- |\n| Passkeys / WebAuthn | [`@simplewebauthn/server`](https://simplewebauthn.dev) | community, MIT \u2014 the one thing you should never hand-roll |\n| TOTP (optional 2FA) | [`otpauth`](https://github.com/hectorm/otpauth) | zero-dependency, edge-first |\n| Sessions, magic links, OTP, HMAC | **WebCrypto** | no dependency at all |\n\nNo password hashing, no OAuth-app dance required, no owner who can change the terms.\n\n## Features\n\n- \ud83d\udd11 **Passkeys** (discoverable/usernameless WebAuthn) \u2014 the primary factor\n- \u2709\ufe0f **Magic links** with a **one-time email code (2FA)** on link access\n- \ud83d\udcf1 Optional **TOTP** authenticator 2FA + recovery codes\n- \ud83c\udf6a Opaque, **revocable** server-side sessions (not stateless JWTs)\n- \ud83d\udee1\ufe0f Rate limiting, single-use attempt-capped codes, constant-time compares,\n  no account enumeration, email allowlist gate\n- \ud83d\udd0c Pluggable **storage** (D1 \u00b7 SQLite \u00b7 Postgres \u00b7 KV) and **email**\n  (Cloudflare Email \u00b7 Resend \u00b7 SMTP \u00b7 Mailgun)\n- \ud83c\udf10 Optional **forward-auth gateway** for Caddy / nginx / Traefik \u2014 protect any\n  self-hosted service with zero per-service code\n\n## Packages\n\n| Package | Status | Purpose |\n| --- | --- | --- |\n| `@passwordless-auth/core` | \u2705 built | Runtime-agnostic engine + Fetch handler |\n| `@passwordless-auth/react` | \u23f3 | `<PasswordlessLogin/>` + hooks |\n| `@passwordless-auth/gateway` | \u23f3 | Caddy/nginx forward-auth server |\n| `adapters-storage/*` | \u23f3 | D1 \u00b7 SQLite \u00b7 Postgres \u00b7 KV |\n| `adapters-email/*` | \u23f3 | Cloudflare Email \u00b7 Resend \u00b7 SMTP \u00b7 Mailgun |\n\n## Quick taste (core)\n\n```ts\nimport { createAuth } from \"@passwordless-auth/core\";\n\nconst auth = createAuth({\n  storage, email,                       // your adapters\n  secret: env.AUTH_SECRET,\n  rpID: \"example.com\",\n  rpName: \"Example\",\n  origin: \"https://example.com\",\n  magicLink: { from: \"auth@example.com\" },\n  secondFactor: \"otp\",                  // email code as the link's 2FA step\n  allowedEmails: [\"@example.com\"],      // optional private gate\n});\n\n// Mount on your routes \u2014 one handler owns /api/auth/*\nexport default {\n  async fetch(request) {\n    return (await auth.handler(request)) ?? serveApp(request);\n  },\n};\n\n// Anywhere in your app:\nconst who = await auth.getSession(request); // { session, user } | null\n```\n\n> Package scope `@passwordless-auth/*` is a placeholder \u2014 rename before publish.\n\n## License\n\nMIT.\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_013AhDTFVGMppqFQjEj9ZExG",
+    "duration_ms": 6
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "795ea9b2-9fc2-45bb-a555-f25dcef53920",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "TaskUpdate",
+    "tool_input": {
+      "taskId": "1",
+      "status": "completed"
+    },
+    "tool_response": {
+      "success": true,
+      "taskId": "1",
+      "updatedFields": [
+        "status"
+      ],
+      "statusChange": {
+        "from": "in_progress",
+        "to": "completed"
+      }
+    },
+    "tool_use_id": "toolu_014oTJ4tWsZVzZ6owJJGukEh",
+    "duration_ms": 6
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/package.json",
+      "old_string": "  \"workspaces\": [\n    \"packages/*\",\n    \"packages/adapters-storage/*\",\n    \"packages/adapters-email/*\"\n  ],",
+      "new_string": "  \"workspaces\": [\n    \"packages/*\"\n  ],",
+      "replace_all": false
+    },
+    "tool_response": {
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/package.json",
+      "oldString": "  \"workspaces\": [\n    \"packages/*\",\n    \"packages/adapters-storage/*\",\n    \"packages/adapters-email/*\"\n  ],",
+      "newString": "  \"workspaces\": [\n    \"packages/*\"\n  ],",
+      "originalFile": "{\n  \"name\": \"passwordless-auth\",\n  \"private\": true,\n  \"version\": \"0.0.0\",\n  \"description\": \"Sovereign, passwordless authentication you own \u2014 passkeys + magic links with email 2FA. Runs on Node, Bun, Deno, and Cloudflare Workers.\",\n  \"license\": \"MIT\",\n  \"type\": \"module\",\n  \"workspaces\": [\n    \"packages/*\",\n    \"packages/adapters-storage/*\",\n    \"packages/adapters-email/*\"\n  ],\n  \"scripts\": {\n    \"build\": \"bun run --filter '*' build\",\n    \"typecheck\": \"bun run --filter '*' typecheck\",\n    \"test\": \"bun test\",\n    \"clean\": \"rm -rf packages/*/dist packages/*/*/dist\"\n  },\n  \"devDependencies\": {\n    \"tsup\": \"^8.3.5\",\n    \"typescript\": \"^5.7.2\"\n  }\n}\n",
+      "structuredPatch": [
+        {
+          "oldStart": 6,
+          "oldLines": 9,
+          "newStart": 6,
+          "newLines": 7,
+          "lines": [
+            "   \"license\": \"MIT\",",
+            "   \"type\": \"module\",",
+            "   \"workspaces\": [",
+            "-    \"packages/*\",",
+            "-    \"packages/adapters-storage/*\",",
+            "-    \"packages/adapters-email/*\"",
+            "+    \"packages/*\"",
+            "   ],",
+            "   \"scripts\": {",
+            "     \"build\": \"bun run --filter '*' build\","
+          ]
+        }
+      ],
+      "userModified": false,
+      "replaceAll": false
+    },
+    "tool_use_id": "toolu_01UmRTQyZt9T9pNyeH5vBe8o",
+    "duration_ms": 4
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "TaskUpdate",
+    "tool_input": {
+      "taskId": "2",
+      "status": "in_progress"
+    },
+    "tool_response": {
+      "success": true,
+      "taskId": "2",
+      "updatedFields": [
+        "status"
+      ],
+      "statusChange": {
+        "from": "pending",
+        "to": "in_progress"
+      }
+    },
+    "tool_use_id": "toolu_01XUioGmGC9XxWM8rjrhKtop",
+    "duration_ms": 3
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/storage-sql/package.json",
+      "content": "{\n  \"name\": \"@passwordless-auth/storage-sql\",\n  \"version\": \"0.0.0\",\n  \"description\": \"SQL storage adapter for @passwordless-auth/core \u2014 drivers for Cloudflare D1, node:sqlite, and bun:sqlite. Zero runtime dependencies.\",\n  \"license\": \"MIT\",\n  \"type\": \"module\",\n  \"main\": \"./dist/index.js\",\n  \"types\": \"./dist/index.d.ts\",\n  \"exports\": {\n    \".\": { \"types\": \"./dist/index.d.ts\", \"import\": \"./dist/index.js\" }\n  },\n  \"files\": [\"dist\"],\n  \"scripts\": {\n    \"build\": \"tsup\",\n    \"typecheck\": \"tsc --noEmit\"\n  },\n  \"peerDependencies\": {\n    \"@passwordless-auth/core\": \"workspace:*\"\n  },\n  \"devDependencies\": {\n    \"@passwordless-auth/core\": \"workspace:*\",\n    \"@types/node\": \"^22.10.2\",\n    \"tsup\": \"^8.3.5\",\n    \"typescript\": \"^5.7.2\"\n  }\n}\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/storage-sql/package.json",
+      "content": "{\n  \"name\": \"@passwordless-auth/storage-sql\",\n  \"version\": \"0.0.0\",\n  \"description\": \"SQL storage adapter for @passwordless-auth/core \u2014 drivers for Cloudflare D1, node:sqlite, and bun:sqlite. Zero runtime dependencies.\",\n  \"license\": \"MIT\",\n  \"type\": \"module\",\n  \"main\": \"./dist/index.js\",\n  \"types\": \"./dist/index.d.ts\",\n  \"exports\": {\n    \".\": { \"types\": \"./dist/index.d.ts\", \"import\": \"./dist/index.js\" }\n  },\n  \"files\": [\"dist\"],\n  \"scripts\": {\n    \"build\": \"tsup\",\n    \"typecheck\": \"tsc --noEmit\"\n  },\n  \"peerDependencies\": {\n    \"@passwordless-auth/core\": \"workspace:*\"\n  },\n  \"devDependencies\": {\n    \"@passwordless-auth/core\": \"workspace:*\",\n    \"@types/node\": \"^22.10.2\",\n    \"tsup\": \"^8.3.5\",\n    \"typescript\": \"^5.7.2\"\n  }\n}\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_014f96hDbkHJZhrxGiFphPAC",
+    "duration_ms": 4
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/storage-sql/tsconfig.json",
+      "content": "{\n  \"extends\": \"../../tsconfig.base.json\",\n  \"compilerOptions\": {\n    \"types\": [\"node\"],\n    \"outDir\": \"dist\",\n    \"rootDir\": \"src\"\n  },\n  \"include\": [\"src\"]\n}\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/storage-sql/tsconfig.json",
+      "content": "{\n  \"extends\": \"../../tsconfig.base.json\",\n  \"compilerOptions\": {\n    \"types\": [\"node\"],\n    \"outDir\": \"dist\",\n    \"rootDir\": \"src\"\n  },\n  \"include\": [\"src\"]\n}\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_01QS6WvCvRjevSrSzQFVXTkY",
+    "duration_ms": 7
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/storage-sql/tsup.config.ts",
+      "content": "import { defineConfig } from \"tsup\";\n\nexport default defineConfig({\n  entry: [\"src/index.ts\"],\n  format: [\"esm\"],\n  dts: true,\n  clean: true,\n  target: \"es2022\",\n  platform: \"neutral\",\n  external: [\"@passwordless-auth/core\"],\n});\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/storage-sql/tsup.config.ts",
+      "content": "import { defineConfig } from \"tsup\";\n\nexport default defineConfig({\n  entry: [\"src/index.ts\"],\n  format: [\"esm\"],\n  dts: true,\n  clean: true,\n  target: \"es2022\",\n  platform: \"neutral\",\n  external: [\"@passwordless-auth/core\"],\n});\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_01MUFD8dr7seqWyp6t8CugUb",
+    "duration_ms": 3
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/storage-sql/src/schema.ts",
+      "content": "// Portable SQLite/D1 schema. Booleans are stored as 0/1 integers; JSON columns\n// (transports, recovery_codes) hold serialized arrays. Table names are prefixed\n// `pa_` so the auth store can coexist with an app's own tables in one database.\n\nexport const SCHEMA = /* sql */ `\nCREATE TABLE IF NOT EXISTS pa_users (\n  id TEXT PRIMARY KEY,\n  email TEXT NOT NULL,\n  email_verified INTEGER NOT NULL DEFAULT 0,\n  display_name TEXT,\n  totp_enabled INTEGER NOT NULL DEFAULT 0,\n  created_at INTEGER NOT NULL\n);\nCREATE UNIQUE INDEX IF NOT EXISTS pa_users_email ON pa_users (email);\n\nCREATE TABLE IF NOT EXISTS pa_credentials (\n  id TEXT PRIMARY KEY,\n  user_id TEXT NOT NULL,\n  public_key TEXT NOT NULL,\n  counter INTEGER NOT NULL DEFAULT 0,\n  transports TEXT,\n  device_name TEXT,\n  created_at INTEGER NOT NULL,\n  last_used_at INTEGER\n);\nCREATE INDEX IF NOT EXISTS pa_credentials_user ON pa_credentials (user_id);\n\nCREATE TABLE IF NOT EXISTS pa_sessions (\n  id TEXT PRIMARY KEY,\n  user_id TEXT NOT NULL,\n  expires_at INTEGER NOT NULL,\n  created_at INTEGER NOT NULL,\n  mfa_satisfied INTEGER NOT NULL DEFAULT 0,\n  ip TEXT,\n  user_agent TEXT\n);\nCREATE INDEX IF NOT EXISTS pa_sessions_user ON pa_sessions (user_id);\n\nCREATE TABLE IF NOT EXISTS pa_verifications (\n  id TEXT PRIMARY KEY,\n  identifier TEXT NOT NULL,\n  type TEXT NOT NULL,\n  hash TEXT NOT NULL,\n  expires_at INTEGER NOT NULL,\n  attempts INTEGER NOT NULL DEFAULT 0,\n  created_at INTEGER NOT NULL,\n  data TEXT\n);\n\nCREATE TABLE IF NOT EXISTS pa_totp (\n  user_id TEXT PRIMARY KEY,\n  secret TEXT NOT NULL,\n  verified INTEGER NOT NULL DEFAULT 0,\n  recovery_codes TEXT NOT NULL DEFAULT '[]',\n  created_at INTEGER NOT NULL\n);\n\nCREATE TABLE IF NOT EXISTS pa_rate_limits (\n  key TEXT PRIMARY KEY,\n  count INTEGER NOT NULL,\n  reset_at INTEGER NOT NULL\n);\n`;\n\n/** Split into individual statements for drivers that execute one at a time\n *  (node:sqlite exec handles multi; D1 needs per-statement or batch). */\nexport const SCHEMA_STATEMENTS = SCHEMA.split(\";\")\n  .map((s) => s.trim())\n  .filter(Boolean)\n  .map((s) => s + \";\");\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/storage-sql/src/schema.ts",
+      "content": "// Portable SQLite/D1 schema. Booleans are stored as 0/1 integers; JSON columns\n// (transports, recovery_codes) hold serialized arrays. Table names are prefixed\n// `pa_` so the auth store can coexist with an app's own tables in one database.\n\nexport const SCHEMA = /* sql */ `\nCREATE TABLE IF NOT EXISTS pa_users (\n  id TEXT PRIMARY KEY,\n  email TEXT NOT NULL,\n  email_verified INTEGER NOT NULL DEFAULT 0,\n  display_name TEXT,\n  totp_enabled INTEGER NOT NULL DEFAULT 0,\n  created_at INTEGER NOT NULL\n);\nCREATE UNIQUE INDEX IF NOT EXISTS pa_users_email ON pa_users (email);\n\nCREATE TABLE IF NOT EXISTS pa_credentials (\n  id TEXT PRIMARY KEY,\n  user_id TEXT NOT NULL,\n  public_key TEXT NOT NULL,\n  counter INTEGER NOT NULL DEFAULT 0,\n  transports TEXT,\n  device_name TEXT,\n  created_at INTEGER NOT NULL,\n  last_used_at INTEGER\n);\nCREATE INDEX IF NOT EXISTS pa_credentials_user ON pa_credentials (user_id);\n\nCREATE TABLE IF NOT EXISTS pa_sessions (\n  id TEXT PRIMARY KEY,\n  user_id TEXT NOT NULL,\n  expires_at INTEGER NOT NULL,\n  created_at INTEGER NOT NULL,\n  mfa_satisfied INTEGER NOT NULL DEFAULT 0,\n  ip TEXT,\n  user_agent TEXT\n);\nCREATE INDEX IF NOT EXISTS pa_sessions_user ON pa_sessions (user_id);\n\nCREATE TABLE IF NOT EXISTS pa_verifications (\n  id TEXT PRIMARY KEY,\n  identifier TEXT NOT NULL,\n  type TEXT NOT NULL,\n  hash TEXT NOT NULL,\n  expires_at INTEGER NOT NULL,\n  attempts INTEGER NOT NULL DEFAULT 0,\n  created_at INTEGER NOT NULL,\n  data TEXT\n);\n\nCREATE TABLE IF NOT EXISTS pa_totp (\n  user_id TEXT PRIMARY KEY,\n  secret TEXT NOT NULL,\n  verified INTEGER NOT NULL DEFAULT 0,\n  recovery_codes TEXT NOT NULL DEFAULT '[]',\n  created_at INTEGER NOT NULL\n);\n\nCREATE TABLE IF NOT EXISTS pa_rate_limits (\n  key TEXT PRIMARY KEY,\n  count INTEGER NOT NULL,\n  reset_at INTEGER NOT NULL\n);\n`;\n\n/** Split into individual statements for drivers that execute one at a time\n *  (node:sqlite exec handles multi; D1 needs per-statement or batch). */\nexport const SCHEMA_STATEMENTS = SCHEMA.split(\";\")\n  .map((s) => s.trim())\n  .filter(Boolean)\n  .map((s) => s + \";\");\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_013wbxnGQB46rTs8HoV668uc",
+    "duration_ms": 8
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/storage-sql/src/drivers.ts",
+      "content": "// Thin, structural driver interface so this package hard-depends on NOTHING.\n// The consumer passes their own D1 binding / sqlite Database instance; we adapt\n// its native API to three async methods. That keeps a Workers bundle free of\n// node:sqlite and a Node bundle free of the Workers runtime.\n\nexport interface SqlDriver {\n  run(sql: string, params?: unknown[]): Promise<void>;\n  get<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T | null>;\n  all<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]>;\n  /** Execute the multi-statement schema DDL. */\n  exec(sql: string): Promise<void>;\n}\n\n// ---- Cloudflare D1 ---------------------------------------------------------\n\ninterface D1Like {\n  prepare(sql: string): {\n    bind(...values: unknown[]): {\n      run(): Promise<unknown>;\n      first<T>(): Promise<T | null>;\n      all<T>(): Promise<{ results: T[] }>;\n    };\n    run(): Promise<unknown>;\n    first<T>(): Promise<T | null>;\n    all<T>(): Promise<{ results: T[] }>;\n  };\n  exec(sql: string): Promise<unknown>;\n}\n\nexport function d1Driver(db: D1Like): SqlDriver {\n  const stmt = (sql: string, params?: unknown[]) => {\n    const p = db.prepare(sql);\n    return params && params.length ? p.bind(...params) : p;\n  };\n  return {\n    async run(sql, params) {\n      await stmt(sql, params).run();\n    },\n    async get<T>(sql: string, params?: unknown[]) {\n      return stmt(sql, params).first<T>();\n    },\n    async all<T>(sql: string, params?: unknown[]) {\n      return (await stmt(sql, params).all<T>()).results;\n    },\n    async exec(sql) {\n      // D1's exec runs multiple statements separated by newlines.\n      await db.exec(sql.replace(/\\n\\s*\\n/g, \"\\n\"));\n    },\n  };\n}\n\n// ---- node:sqlite (Node 22+, built-in) and bun:sqlite -----------------------\n\ninterface SyncStmtLike {\n  run(...params: unknown[]): unknown;\n  get(...params: unknown[]): unknown;\n  all(...params: unknown[]): unknown[];\n}\ninterface SyncDbLike {\n  prepare(sql: string): SyncStmtLike;\n  exec(sql: string): void;\n}\n\n/** Works with Node's built-in `node:sqlite` DatabaseSync and `bun:sqlite`. */\nexport function sqliteDriver(db: SyncDbLike): SqlDriver {\n  return {\n    async run(sql, params = []) {\n      db.prepare(sql).run(...params);\n    },\n    async get<T>(sql: string, params: unknown[] = []) {\n      return (db.prepare(sql).get(...params) as T) ?? null;\n    },\n    async all<T>(sql: string, params: unknown[] = []) {\n      return db.prepare(sql).all(...params) as T[];\n    },\n    async exec(sql) {\n      db.exec(sql);\n    },\n  };\n}\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/storage-sql/src/drivers.ts",
+      "content": "// Thin, structural driver interface so this package hard-depends on NOTHING.\n// The consumer passes their own D1 binding / sqlite Database instance; we adapt\n// its native API to three async methods. That keeps a Workers bundle free of\n// node:sqlite and a Node bundle free of the Workers runtime.\n\nexport interface SqlDriver {\n  run(sql: string, params?: unknown[]): Promise<void>;\n  get<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T | null>;\n  all<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]>;\n  /** Execute the multi-statement schema DDL. */\n  exec(sql: string): Promise<void>;\n}\n\n// ---- Cloudflare D1 ---------------------------------------------------------\n\ninterface D1Like {\n  prepare(sql: string): {\n    bind(...values: unknown[]): {\n      run(): Promise<unknown>;\n      first<T>(): Promise<T | null>;\n      all<T>(): Promise<{ results: T[] }>;\n    };\n    run(): Promise<unknown>;\n    first<T>(): Promise<T | null>;\n    all<T>(): Promise<{ results: T[] }>;\n  };\n  exec(sql: string): Promise<unknown>;\n}\n\nexport function d1Driver(db: D1Like): SqlDriver {\n  const stmt = (sql: string, params?: unknown[]) => {\n    const p = db.prepare(sql);\n    return params && params.length ? p.bind(...params) : p;\n  };\n  return {\n    async run(sql, params) {\n      await stmt(sql, params).run();\n    },\n    async get<T>(sql: string, params?: unknown[]) {\n      return stmt(sql, params).first<T>();\n    },\n    async all<T>(sql: string, params?: unknown[]) {\n      return (await stmt(sql, params).all<T>()).results;\n    },\n    async exec(sql) {\n      // D1's exec runs multiple statements separated by newlines.\n      await db.exec(sql.replace(/\\n\\s*\\n/g, \"\\n\"));\n    },\n  };\n}\n\n// ---- node:sqlite (Node 22+, built-in) and bun:sqlite -----------------------\n\ninterface SyncStmtLike {\n  run(...params: unknown[]): unknown;\n  get(...params: unknown[]): unknown;\n  all(...params: unknown[]): unknown[];\n}\ninterface SyncDbLike {\n  prepare(sql: string): SyncStmtLike;\n  exec(sql: string): void;\n}\n\n/** Works with Node's built-in `node:sqlite` DatabaseSync and `bun:sqlite`. */\nexport function sqliteDriver(db: SyncDbLike): SqlDriver {\n  return {\n    async run(sql, params = []) {\n      db.prepare(sql).run(...params);\n    },\n    async get<T>(sql: string, params: unknown[] = []) {\n      return (db.prepare(sql).get(...params) as T) ?? null;\n    },\n    async all<T>(sql: string, params: unknown[] = []) {\n      return db.prepare(sql).all(...params) as T[];\n    },\n    async exec(sql) {\n      db.exec(sql);\n    },\n  };\n}\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_01Jj8NFp4hCwmhzMbg1MXFrp",
+    "duration_ms": 8
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/storage-sql/src/sql-storage.ts",
+      "content": "import type {\n  Credential,\n  Session,\n  StorageAdapter,\n  TotpSecret,\n  User,\n  Verification,\n} from \"@passwordless-auth/core\";\nimport type { SqlDriver } from \"./drivers.js\";\nimport { SCHEMA } from \"./schema.js\";\n\n// StorageAdapter over any SqlDriver. Row<->entity mapping lives here so the\n// booleans/JSON encoding is in exactly one place.\n\nexport interface SqlStorage extends StorageAdapter {\n  /** Create tables if absent. Call once at startup (or via a migration step). */\n  migrate(): Promise<void>;\n}\n\nexport function createSqlStorage(driver: SqlDriver): SqlStorage {\n  const b = (v: boolean) => (v ? 1 : 0);\n\n  const toUser = (r: any): User => ({\n    id: r.id,\n    email: r.email,\n    emailVerified: !!r.email_verified,\n    displayName: r.display_name ?? null,\n    totpEnabled: !!r.totp_enabled,\n    createdAt: r.created_at,\n  });\n  const toCredential = (r: any): Credential => ({\n    id: r.id,\n    userId: r.user_id,\n    publicKey: r.public_key,\n    counter: r.counter,\n    transports: r.transports ? JSON.parse(r.transports) : undefined,\n    deviceName: r.device_name ?? null,\n    createdAt: r.created_at,\n    lastUsedAt: r.last_used_at ?? null,\n  });\n  const toSession = (r: any): Session => ({\n    id: r.id,\n    userId: r.user_id,\n    expiresAt: r.expires_at,\n    createdAt: r.created_at,\n    mfaSatisfied: !!r.mfa_satisfied,\n    ip: r.ip ?? null,\n    userAgent: r.user_agent ?? null,\n  });\n  const toVerification = (r: any): Verification => ({\n    id: r.id,\n    identifier: r.identifier,\n    type: r.type,\n    hash: r.hash,\n    expiresAt: r.expires_at,\n    attempts: r.attempts,\n    createdAt: r.created_at,\n    data: r.data ?? null,\n  });\n  const toTotp = (r: any): TotpSecret => ({\n    userId: r.user_id,\n    secret: r.secret,\n    verified: !!r.verified,\n    recoveryCodes: JSON.parse(r.recovery_codes),\n    createdAt: r.created_at,\n  });\n\n  return {\n    async migrate() {\n      await driver.exec(SCHEMA);\n    },\n\n    // users\n    async createUser(u) {\n      const createdAt = u.createdAt ?? Date.now();\n      await driver.run(\n        `INSERT INTO pa_users (id, email, email_verified, display_name, totp_enabled, created_at)\n         VALUES (?, ?, ?, ?, ?, ?)`,\n        [u.id, u.email.toLowerCase(), b(u.emailVerified), u.displayName ?? null, b(u.totpEnabled), createdAt],\n      );\n      return { ...u, email: u.email.toLowerCase(), displayName: u.displayName ?? null, createdAt };\n    },\n    async getUserById(id) {\n      const r = await driver.get(`SELECT * FROM pa_users WHERE id = ?`, [id]);\n      return r ? toUser(r) : null;\n    },\n    async getUserByEmail(email) {\n      const r = await driver.get(`SELECT * FROM pa_users WHERE email = ?`, [email.toLowerCase()]);\n      return r ? toUser(r) : null;\n    },\n    async updateUser(id, patch) {\n      const sets: string[] = [];\n      const vals: unknown[] = [];\n      if (patch.email !== undefined) (sets.push(\"email = ?\"), vals.push(patch.email.toLowerCase()));\n      if (patch.emailVerified !== undefined) (sets.push(\"email_verified = ?\"), vals.push(b(patch.emailVerified)));\n      if (patch.displayName !== undefined) (sets.push(\"display_name = ?\"), vals.push(patch.displayName ?? null));\n      if (patch.totpEnabled !== undefined) (sets.push(\"totp_enabled = ?\"), vals.push(b(patch.totpEnabled)));\n      if (sets.length) await driver.run(`UPDATE pa_users SET ${sets.join(\", \")} WHERE id = ?`, [...vals, id]);\n      const r = await driver.get(`SELECT * FROM pa_users WHERE id = ?`, [id]);\n      if (!r) throw new Error(\"user not found after update\");\n      return toUser(r);\n    },\n\n    // credentials\n    async createCredential(c) {\n      await driver.run(\n        `INSERT INTO pa_credentials (id, user_id, public_key, counter, transports, device_name, created_at, last_used_at)\n         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,\n        [c.id, c.userId, c.publicKey, c.counter, c.transports ? JSON.stringify(c.transports) : null, c.deviceName ?? null, c.createdAt, c.lastUsedAt ?? null],\n      );\n      return c;\n    },\n    async getCredentialById(id) {\n      const r = await driver.get(`SELECT * FROM pa_credentials WHERE id = ?`, [id]);\n      return r ? toCredential(r) : null;\n    },\n    async getCredentialsByUserId(userId) {\n      const rows = await driver.all(`SELECT * FROM pa_credentials WHERE user_id = ?`, [userId]);\n      return rows.map(toCredential);\n    },\n    async updateCredentialCounter(id, counter, lastUsedAt) {\n      await driver.run(`UPDATE pa_credentials SET counter = ?, last_used_at = ? WHERE id = ?`, [counter, lastUsedAt, id]);\n    },\n    async deleteCredential(id) {\n      await driver.run(`DELETE FROM pa_credentials WHERE id = ?`, [id]);\n    },\n\n    // sessions\n    async createSession(s) {\n      await driver.run(\n        `INSERT INTO pa_sessions (id, user_id, expires_at, created_at, mfa_satisfied, ip, user_agent)\n         VALUES (?, ?, ?, ?, ?, ?, ?)`,\n        [s.id, s.userId, s.expiresAt, s.createdAt, b(s.mfaSatisfied), s.ip ?? null, s.userAgent ?? null],\n      );\n      return s;\n    },\n    async getSession(id) {\n      const r = await driver.get(`SELECT * FROM pa_sessions WHERE id = ?`, [id]);\n      return r ? toSession(r) : null;\n    },\n    async updateSession(id, patch) {\n      const sets: string[] = [];\n      const vals: unknown[] = [];\n      if (patch.mfaSatisfied !== undefined) (sets.push(\"mfa_satisfied = ?\"), vals.push(b(patch.mfaSatisfied)));\n      if (patch.expiresAt !== undefined) (sets.push(\"expires_at = ?\"), vals.push(patch.expiresAt));\n      if (sets.length) await driver.run(`UPDATE pa_sessions SET ${sets.join(\", \")} WHERE id = ?`, [...vals, id]);\n    },\n    async deleteSession(id) {\n      await driver.run(`DELETE FROM pa_sessions WHERE id = ?`, [id]);\n    },\n    async deleteUserSessions(userId) {\n      await driver.run(`DELETE FROM pa_sessions WHERE user_id = ?`, [userId]);\n    },\n\n    // verifications\n    async createVerification(v) {\n      await driver.run(\n        `INSERT INTO pa_verifications (id, identifier, type, hash, expires_at, attempts, created_at, data)\n         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,\n        [v.id, v.identifier, v.type, v.hash, v.expiresAt, v.attempts, v.createdAt, v.data ?? null],\n      );\n      return v;\n    },\n    async getVerification(id) {\n      const r = await driver.get(`SELECT * FROM pa_verifications WHERE id = ?`, [id]);\n      return r ? toVerification(r) : null;\n    },\n    async incrementVerificationAttempts(id) {\n      await driver.run(`UPDATE pa_verifications SET attempts = attempts + 1 WHERE id = ?`, [id]);\n      const r = await driver.get<{ attempts: number }>(`SELECT attempts FROM pa_verifications WHERE id = ?`, [id]);\n      return r?.attempts ?? Infinity;\n    },\n    async deleteVerification(id) {\n      await driver.run(`DELETE FROM pa_verifications WHERE id = ?`, [id]);\n    },\n\n    // totp\n    async setTotp(s) {\n      await driver.run(\n        `INSERT INTO pa_totp (user_id, secret, verified, recovery_codes, created_at)\n         VALUES (?, ?, ?, ?, ?)\n         ON CONFLICT(user_id) DO UPDATE SET secret = excluded.secret, verified = excluded.verified, recovery_codes = excluded.recovery_codes`,\n        [s.userId, s.secret, b(s.verified), JSON.stringify(s.recoveryCodes), s.createdAt],\n      );\n    },\n    async getTotp(userId) {\n      const r = await driver.get(`SELECT * FROM pa_totp WHERE user_id = ?`, [userId]);\n      return r ? toTotp(r) : null;\n    },\n    async deleteTotp(userId) {\n      await driver.run(`DELETE FROM pa_totp WHERE user_id = ?`, [userId]);\n    },\n\n    // rate limiting \u2014 read-then-write (adequate for auth throttling)\n    async rateLimitHit(key, windowMs) {\n      const now = Date.now();\n      const cur = await driver.get<{ count: number; reset_at: number }>(\n        `SELECT count, reset_at FROM pa_rate_limits WHERE key = ?`,\n        [key],\n      );\n      if (!cur || cur.reset_at < now) {\n        const resetAt = now + windowMs;\n        await driver.run(\n          `INSERT INTO pa_rate_limits (key, count, reset_at) VALUES (?, 1, ?)\n           ON CONFLICT(key) DO UPDATE SET count = 1, reset_at = excluded.reset_at`,\n          [key, resetAt],\n        );\n        return { count: 1, resetAt };\n      }\n      await driver.run(`UPDATE pa_rate_limits SET count = count + 1 WHERE key = ?`, [key]);\n      return { count: cur.count + 1, resetAt: cur.reset_at };\n    },\n  };\n}\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/storage-sql/src/sql-storage.ts",
+      "content": "import type {\n  Credential,\n  Session,\n  StorageAdapter,\n  TotpSecret,\n  User,\n  Verification,\n} from \"@passwordless-auth/core\";\nimport type { SqlDriver } from \"./drivers.js\";\nimport { SCHEMA } from \"./schema.js\";\n\n// StorageAdapter over any SqlDriver. Row<->entity mapping lives here so the\n// booleans/JSON encoding is in exactly one place.\n\nexport interface SqlStorage extends StorageAdapter {\n  /** Create tables if absent. Call once at startup (or via a migration step). */\n  migrate(): Promise<void>;\n}\n\nexport function createSqlStorage(driver: SqlDriver): SqlStorage {\n  const b = (v: boolean) => (v ? 1 : 0);\n\n  const toUser = (r: any): User => ({\n    id: r.id,\n    email: r.email,\n    emailVerified: !!r.email_verified,\n    displayName: r.display_name ?? null,\n    totpEnabled: !!r.totp_enabled,\n    createdAt: r.created_at,\n  });\n  const toCredential = (r: any): Credential => ({\n    id: r.id,\n    userId: r.user_id,\n    publicKey: r.public_key,\n    counter: r.counter,\n    transports: r.transports ? JSON.parse(r.transports) : undefined,\n    deviceName: r.device_name ?? null,\n    createdAt: r.created_at,\n    lastUsedAt: r.last_used_at ?? null,\n  });\n  const toSession = (r: any): Session => ({\n    id: r.id,\n    userId: r.user_id,\n    expiresAt: r.expires_at,\n    createdAt: r.created_at,\n    mfaSatisfied: !!r.mfa_satisfied,\n    ip: r.ip ?? null,\n    userAgent: r.user_agent ?? null,\n  });\n  const toVerification = (r: any): Verification => ({\n    id: r.id,\n    identifier: r.identifier,\n    type: r.type,\n    hash: r.hash,\n    expiresAt: r.expires_at,\n    attempts: r.attempts,\n    createdAt: r.created_at,\n    data: r.data ?? null,\n  });\n  const toTotp = (r: any): TotpSecret => ({\n    userId: r.user_id,\n    secret: r.secret,\n    verified: !!r.verified,\n    recoveryCodes: JSON.parse(r.recovery_codes),\n    createdAt: r.created_at,\n  });\n\n  return {\n    async migrate() {\n      await driver.exec(SCHEMA);\n    },\n\n    // users\n    async createUser(u) {\n      const createdAt = u.createdAt ?? Date.now();\n      await driver.run(\n        `INSERT INTO pa_users (id, email, email_verified, display_name, totp_enabled, created_at)\n         VALUES (?, ?, ?, ?, ?, ?)`,\n        [u.id, u.email.toLowerCase(), b(u.emailVerified), u.displayName ?? null, b(u.totpEnabled), createdAt],\n      );\n      return { ...u, email: u.email.toLowerCase(), displayName: u.displayName ?? null, createdAt };\n    },\n    async getUserById(id) {\n      const r = await driver.get(`SELECT * FROM pa_users WHERE id = ?`, [id]);\n      return r ? toUser(r) : null;\n    },\n    async getUserByEmail(email) {\n      const r = await driver.get(`SELECT * FROM pa_users WHERE email = ?`, [email.toLowerCase()]);\n      return r ? toUser(r) : null;\n    },\n    async updateUser(id, patch) {\n      const sets: string[] = [];\n      const vals: unknown[] = [];\n      if (patch.email !== undefined) (sets.push(\"email = ?\"), vals.push(patch.email.toLowerCase()));\n      if (patch.emailVerified !== undefined) (sets.push(\"email_verified = ?\"), vals.push(b(patch.emailVerified)));\n      if (patch.displayName !== undefined) (sets.push(\"display_name = ?\"), vals.push(patch.displayName ?? null));\n      if (patch.totpEnabled !== undefined) (sets.push(\"totp_enabled = ?\"), vals.push(b(patch.totpEnabled)));\n      if (sets.length) await driver.run(`UPDATE pa_users SET ${sets.join(\", \")} WHERE id = ?`, [...vals, id]);\n      const r = await driver.get(`SELECT * FROM pa_users WHERE id = ?`, [id]);\n      if (!r) throw new Error(\"user not found after update\");\n      return toUser(r);\n    },\n\n    // credentials\n    async createCredential(c) {\n      await driver.run(\n        `INSERT INTO pa_credentials (id, user_id, public_key, counter, transports, device_name, created_at, last_used_at)\n         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,\n        [c.id, c.userId, c.publicKey, c.counter, c.transports ? JSON.stringify(c.transports) : null, c.deviceName ?? null, c.createdAt, c.lastUsedAt ?? null],\n      );\n      return c;\n    },\n    async getCredentialById(id) {\n      const r = await driver.get(`SELECT * FROM pa_credentials WHERE id = ?`, [id]);\n      return r ? toCredential(r) : null;\n    },\n    async getCredentialsByUserId(userId) {\n      const rows = await driver.all(`SELECT * FROM pa_credentials WHERE user_id = ?`, [userId]);\n      return rows.map(toCredential);\n    },\n    async updateCredentialCounter(id, counter, lastUsedAt) {\n      await driver.run(`UPDATE pa_credentials SET counter = ?, last_used_at = ? WHERE id = ?`, [counter, lastUsedAt, id]);\n    },\n    async deleteCredential(id) {\n      await driver.run(`DELETE FROM pa_credentials WHERE id = ?`, [id]);\n    },\n\n    // sessions\n    async createSession(s) {\n      await driver.run(\n        `INSERT INTO pa_sessions (id, user_id, expires_at, created_at, mfa_satisfied, ip, user_agent)\n         VALUES (?, ?, ?, ?, ?, ?, ?)`,\n        [s.id, s.userId, s.expiresAt, s.createdAt, b(s.mfaSatisfied), s.ip ?? null, s.userAgent ?? null],\n      );\n      return s;\n    },\n    async getSession(id) {\n      const r = await driver.get(`SELECT * FROM pa_sessions WHERE id = ?`, [id]);\n      return r ? toSession(r) : null;\n    },\n    async updateSession(id, patch) {\n      const sets: string[] = [];\n      const vals: unknown[] = [];\n      if (patch.mfaSatisfied !== undefined) (sets.push(\"mfa_satisfied = ?\"), vals.push(b(patch.mfaSatisfied)));\n      if (patch.expiresAt !== undefined) (sets.push(\"expires_at = ?\"), vals.push(patch.expiresAt));\n      if (sets.length) await driver.run(`UPDATE pa_sessions SET ${sets.join(\", \")} WHERE id = ?`, [...vals, id]);\n    },\n    async deleteSession(id) {\n      await driver.run(`DELETE FROM pa_sessions WHERE id = ?`, [id]);\n    },\n    async deleteUserSessions(userId) {\n      await driver.run(`DELETE FROM pa_sessions WHERE user_id = ?`, [userId]);\n    },\n\n    // verifications\n    async createVerification(v) {\n      await driver.run(\n        `INSERT INTO pa_verifications (id, identifier, type, hash, expires_at, attempts, created_at, data)\n         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,\n        [v.id, v.identifier, v.type, v.hash, v.expiresAt, v.attempts, v.createdAt, v.data ?? null],\n      );\n      return v;\n    },\n    async getVerification(id) {\n      const r = await driver.get(`SELECT * FROM pa_verifications WHERE id = ?`, [id]);\n      return r ? toVerification(r) : null;\n    },\n    async incrementVerificationAttempts(id) {\n      await driver.run(`UPDATE pa_verifications SET attempts = attempts + 1 WHERE id = ?`, [id]);\n      const r = await driver.get<{ attempts: number }>(`SELECT attempts FROM pa_verifications WHERE id = ?`, [id]);\n      return r?.attempts ?? Infinity;\n    },\n    async deleteVerification(id) {\n      await driver.run(`DELETE FROM pa_verifications WHERE id = ?`, [id]);\n    },\n\n    // totp\n    async setTotp(s) {\n      await driver.run(\n        `INSERT INTO pa_totp (user_id, secret, verified, recovery_codes, created_at)\n         VALUES (?, ?, ?, ?, ?)\n         ON CONFLICT(user_id) DO UPDATE SET secret = excluded.secret, verified = excluded.verified, recovery_codes = excluded.recovery_codes`,\n        [s.userId, s.secret, b(s.verified), JSON.stringify(s.recoveryCodes), s.createdAt],\n      );\n    },\n    async getTotp(userId) {\n      const r = await driver.get(`SELECT * FROM pa_totp WHERE user_id = ?`, [userId]);\n      return r ? toTotp(r) : null;\n    },\n    async deleteTotp(userId) {\n      await driver.run(`DELETE FROM pa_totp WHERE user_id = ?`, [userId]);\n    },\n\n    // rate limiting \u2014 read-then-write (adequate for auth throttling)\n    async rateLimitHit(key, windowMs) {\n      const now = Date.now();\n      const cur = await driver.get<{ count: number; reset_at: number }>(\n        `SELECT count, reset_at FROM pa_rate_limits WHERE key = ?`,\n        [key],\n      );\n      if (!cur || cur.reset_at < now) {\n        const resetAt = now + windowMs;\n        await driver.run(\n          `INSERT INTO pa_rate_limits (key, count, reset_at) VALUES (?, 1, ?)\n           ON CONFLICT(key) DO UPDATE SET count = 1, reset_at = excluded.reset_at`,\n          [key, resetAt],\n        );\n        return { count: 1, resetAt };\n      }\n      await driver.run(`UPDATE pa_rate_limits SET count = count + 1 WHERE key = ?`, [key]);\n      return { count: cur.count + 1, resetAt: cur.reset_at };\n    },\n  };\n}\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_0111cy6GRYRmah1NZEkZFLsn",
+    "duration_ms": 6
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/storage-sql/src/index.ts",
+      "content": "export { createSqlStorage } from \"./sql-storage.js\";\nexport type { SqlStorage } from \"./sql-storage.js\";\nexport { d1Driver, sqliteDriver } from \"./drivers.js\";\nexport type { SqlDriver } from \"./drivers.js\";\nexport { SCHEMA, SCHEMA_STATEMENTS } from \"./schema.js\";\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/storage-sql/src/index.ts",
+      "content": "export { createSqlStorage } from \"./sql-storage.js\";\nexport type { SqlStorage } from \"./sql-storage.js\";\nexport { d1Driver, sqliteDriver } from \"./drivers.js\";\nexport type { SqlDriver } from \"./drivers.js\";\nexport { SCHEMA, SCHEMA_STATEMENTS } from \"./schema.js\";\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_01TqeryzULXYGCKiwzictfZA",
+    "duration_ms": 6
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Skill",
+    "tool_input": {
+      "skill": "cloudflare-email-service",
+      "args": "Implementing a transactional email adapter for a Node package: need the correct way to send a magic-link / OTP email to an arbitrary recipient from a Cloudflare Worker. Which mechanism (Workers binding vs REST API), exact payload, and required wrangler/domain config?"
+    },
+    "tool_response": {
+      "success": true,
+      "commandName": "cloudflare-email-service"
+    },
+    "tool_use_id": "toolu_01VzRki5izu4PiiGuLtNrWTb",
+    "duration_ms": 7
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core/src/types.ts",
+      "old_string": "export interface EmailMessage {\n  to: string;\n  subject: string;\n  html: string;\n  text: string;\n}",
+      "new_string": "export interface EmailMessage {\n  to: string;\n  subject: string;\n  html: string;\n  text: string;\n  /** Sender identity, e.g. \"Example <auth@example.com>\" or \"auth@example.com\".\n   *  Set by core from config.magicLink.from; adapters may fall back to their\n   *  own default when absent. */\n  from?: string;\n}",
+      "replace_all": false
+    },
+    "tool_response": {
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core/src/types.ts",
+      "oldString": "export interface EmailMessage {\n  to: string;\n  subject: string;\n  html: string;\n  text: string;\n}",
+      "newString": "export interface EmailMessage {\n  to: string;\n  subject: string;\n  html: string;\n  text: string;\n  /** Sender identity, e.g. \"Example <auth@example.com>\" or \"auth@example.com\".\n   *  Set by core from config.magicLink.from; adapters may fall back to their\n   *  own default when absent. */\n  from?: string;\n}",
+      "originalFile": "// Public type surface for @passwordless-auth/core.\n//\n// These interfaces ARE the product's stable contract. Consumers (React adapter,\n// gateway, framework glue, host apps like Archeon) depend only on these \u2014 never\n// on @simplewebauthn or otpauth directly. That boundary is what keeps the\n// underlying engine swappable and keeps us sovereign: we can replace any\n// dependency without breaking a single consumer.\n\n// ---- Domain entities -------------------------------------------------------\n\nexport interface User {\n  id: string;\n  email: string;\n  emailVerified: boolean;\n  displayName?: string | null;\n  /** Whether the user has completed TOTP enrollment (authenticator-app 2FA). */\n  totpEnabled: boolean;\n  createdAt: number; // unix ms\n}\n\n/** A registered WebAuthn credential (passkey). */\nexport interface Credential {\n  /** base64url credential ID \u2014 the primary key. */\n  id: string;\n  userId: string;\n  /** base64url-encoded COSE public key. */\n  publicKey: string;\n  /** Signature counter for clone detection. */\n  counter: number;\n  transports?: string[];\n  deviceName?: string | null;\n  createdAt: number;\n  lastUsedAt?: number | null;\n}\n\nexport interface Session {\n  /** Opaque, unguessable session id (also the lookup key). Stored hashed. */\n  id: string;\n  userId: string;\n  expiresAt: number; // unix ms\n  createdAt: number;\n  /** True once any required second factor has been satisfied this session. */\n  mfaSatisfied: boolean;\n  ip?: string | null;\n  userAgent?: string | null;\n}\n\n/** Short-lived challenge/verification record: magic-link tokens, email OTPs,\n *  and in-flight WebAuthn ceremony challenges all use this table. */\nexport interface Verification {\n  id: string;\n  /** email for magic-link/OTP; user id or session-bound id for WebAuthn. */\n  identifier: string;\n  type: VerificationType;\n  /** SHA-256 hash of the secret (link token / OTP / challenge). Never store raw. */\n  hash: string;\n  expiresAt: number;\n  attempts: number;\n  createdAt: number;\n  /** Optional JSON blob (e.g. pending WebAuthn ceremony options). */\n  data?: string | null;\n}\n\nexport type VerificationType =\n  | \"magic_link\"\n  | \"email_otp\"\n  | \"webauthn_registration\"\n  | \"webauthn_authentication\";\n\n/** TOTP enrollment secret + recovery codes for a user. */\nexport interface TotpSecret {\n  userId: string;\n  /** base32 secret (as consumed by authenticator apps). */\n  secret: string;\n  verified: boolean;\n  /** SHA-256 hashes of single-use recovery codes. */\n  recoveryCodes: string[];\n  createdAt: number;\n}\n\n// ---- Storage adapter -------------------------------------------------------\n\n/** The single interface every storage backend implements (D1, SQLite,\n *  Postgres, KV, in-memory). All methods are async and side-effecting. */\nexport interface StorageAdapter {\n  // users\n  createUser(user: Omit<User, \"createdAt\"> & { createdAt?: number }): Promise<User>;\n  getUserById(id: string): Promise<User | null>;\n  getUserByEmail(email: string): Promise<User | null>;\n  updateUser(id: string, patch: Partial<Omit<User, \"id\">>): Promise<User>;\n\n  // credentials (passkeys)\n  createCredential(cred: Credential): Promise<Credential>;\n  getCredentialById(id: string): Promise<Credential | null>;\n  getCredentialsByUserId(userId: string): Promise<Credential[]>;\n  updateCredentialCounter(id: string, counter: number, lastUsedAt: number): Promise<void>;\n  deleteCredential(id: string): Promise<void>;\n\n  // sessions\n  createSession(session: Session): Promise<Session>;\n  getSession(id: string): Promise<Session | null>;\n  updateSession(id: string, patch: Partial<Omit<Session, \"id\">>): Promise<void>;\n  deleteSession(id: string): Promise<void>;\n  deleteUserSessions(userId: string): Promise<void>;\n\n  // verifications (magic link / otp / webauthn challenges)\n  createVerification(v: Verification): Promise<Verification>;\n  getVerification(id: string): Promise<Verification | null>;\n  incrementVerificationAttempts(id: string): Promise<number>;\n  deleteVerification(id: string): Promise<void>;\n\n  // totp\n  setTotp(secret: TotpSecret): Promise<void>;\n  getTotp(userId: string): Promise<TotpSecret | null>;\n  deleteTotp(userId: string): Promise<void>;\n\n  // rate limiting \u2014 atomic-ish counter with a TTL window\n  rateLimitHit(key: string, windowMs: number): Promise<{ count: number; resetAt: number }>;\n}\n\n// ---- Email adapter ---------------------------------------------------------\n\nexport interface EmailMessage {\n  to: string;\n  subject: string;\n  html: string;\n  text: string;\n}\n\n/** Every email backend (Cloudflare Email, Resend, SMTP, Mailgun) implements this. */\nexport interface EmailAdapter {\n  send(message: EmailMessage): Promise<void>;\n}\n\n// ---- Configuration ---------------------------------------------------------\n\nexport interface CookieOptions {\n  name?: string;\n  /** Override the auto-derived cookie domain (e.g. \".example.com\" for SSO). */\n  domain?: string;\n  sameSite?: \"Lax\" | \"Strict\" | \"None\";\n  secure?: boolean;\n  path?: string;\n}\n\nexport interface AuthConfig {\n  storage: StorageAdapter;\n  email: EmailAdapter;\n\n  /** Signing secret for cookies/tokens. 32+ random bytes, from an env secret. */\n  secret: string;\n\n  /** WebAuthn Relying Party ID \u2014 the registrable domain, e.g. \"example.com\".\n   *  Must be the site's domain or a parent of it (no scheme, no port). */\n  rpID: string;\n  /** Human-readable RP name shown in the passkey prompt. */\n  rpName: string;\n  /** Allowed origin(s) for WebAuthn + magic-link links, e.g.\n   *  \"https://example.com\". First entry is used to build links. */\n  origin: string | string[];\n\n  /** Base path the router owns. Default \"/api/auth\". */\n  basePath?: string;\n\n  cookie?: CookieOptions;\n\n  session?: {\n    /** Session lifetime in ms. Default 7 days. */\n    ttlMs?: number;\n  };\n\n  magicLink?: {\n    /** Magic-link token lifetime in ms. Default 15 min. */\n    ttlMs?: number;\n    /** From address for auth emails. */\n    from: string;\n  };\n\n  otp?: {\n    /** Email OTP (the link's 2FA step) lifetime in ms. Default 10 min. */\n    ttlMs?: number;\n    /** Number of digits. Default 6. */\n    digits?: number;\n    /** Max verification attempts before the OTP is burned. Default 5. */\n    maxAttempts?: number;\n  };\n\n  /** Require a second factor after magic-link login. When \"otp\", an email code\n   *  is sent as the 2FA step (your original spec). When \"totp\", an authenticator\n   *  code is required if enrolled. \"off\" disables 2FA. Default \"otp\". */\n  secondFactor?: \"otp\" | \"totp\" | \"off\";\n\n  rateLimit?: {\n    /** Max auth attempts per identifier per window. Default 5. */\n    max?: number;\n    /** Window in ms. Default 15 min. */\n    windowMs?: number;\n  };\n\n  /** Optional allowlist \u2014 if set, only these emails/\"@domain\" entries may\n   *  authenticate (mirrors Archeon's private-UAT gate). Empty/undefined = open. */\n  allowedEmails?: string[];\n\n  /** Called after a brand-new user is created (first successful auth). */\n  onSignUp?: (user: User) => void | Promise<void>;\n}\n\n// ---- Result / error types --------------------------------------------------\n\nexport class AuthError extends Error {\n  constructor(\n    public code: AuthErrorCode,\n    message: string,\n    public status: number = 400,\n  ) {\n    super(message);\n    this.name = \"AuthError\";\n  }\n}\n\nexport type AuthErrorCode =\n  | \"rate_limited\"\n  | \"invalid_token\"\n  | \"expired\"\n  | \"not_allowed\"\n  | \"not_found\"\n  | \"mfa_required\"\n  | \"bad_request\"\n  | \"misconfigured\";\n",
+      "structuredPatch": [
+        {
+          "oldStart": 125,
+          "oldLines": 6,
+          "newStart": 125,
+          "newLines": 10,
+          "lines": [
+            "   subject: string;",
+            "   html: string;",
+            "   text: string;",
+            "+  /** Sender identity, e.g. \"Example <auth@example.com>\" or \"auth@example.com\".",
+            "+   *  Set by core from config.magicLink.from; adapters may fall back to their",
+            "+   *  own default when absent. */",
+            "+  from?: string;",
+            " }",
+            " ",
+            " /** Every email backend (Cloudflare Email, Resend, SMTP, Mailgun) implements this. */"
+          ]
+        }
+      ],
+      "userModified": false,
+      "replaceAll": false
+    },
+    "tool_use_id": "toolu_01NoaqgFdTsoom2NNK43ydiD",
+    "duration_ms": 7
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core/src/auth.ts",
+      "old_string": "    const tpl = magicLinkEmail(cfg.rpName, link.toString());\n    await cfg.email.send({ to: email, ...tpl });",
+      "new_string": "    const tpl = magicLinkEmail(cfg.rpName, link.toString());\n    await cfg.email.send({ to: email, from: cfg.magicLinkFrom, ...tpl });",
+      "replace_all": false
+    },
+    "tool_response": {
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core/src/auth.ts",
+      "oldString": "    const tpl = magicLinkEmail(cfg.rpName, link.toString());\n    await cfg.email.send({ to: email, ...tpl });",
+      "newString": "    const tpl = magicLinkEmail(cfg.rpName, link.toString());\n    await cfg.email.send({ to: email, from: cfg.magicLinkFrom, ...tpl });",
+      "originalFile": "import { isEmailAllowed, isValidEmail } from \"./allowlist.js\";\nimport { parseCookies, serializeCookie } from \"./cookies.js\";\nimport { randomToken } from \"./crypto.js\";\nimport { magicLinkEmail, otpEmail } from \"./emails.js\";\nimport {\n  finishPasskeyAuthentication,\n  finishPasskeyRegistration,\n  startPasskeyAuthentication,\n  startPasskeyRegistration,\n} from \"./passkey.js\";\nimport {\n  createSession,\n  destroySession,\n  markMfaSatisfied,\n  resolveSession,\n} from \"./session.js\";\nimport {\n  beginTotpEnrollment,\n  verifyTotpEnrollment,\n  verifyTotpLogin,\n} from \"./totp.js\";\nimport { AuthError } from \"./types.js\";\nimport type { AuthConfig, Session, User } from \"./types.js\";\nimport { consumeVerification, issueVerification } from \"./verification.js\";\n\n// createAuth() returns the whole auth surface behind ONE stable object. Host apps\n// mount `auth.handler` on their `${basePath}/*` routes and call `auth.getSession`\n// in their own code. Nothing about the underlying engine leaks out.\n\nconst OTP_COOKIE = \"pl_otp\";\n\ninterface ResolvedConfig extends Required<Omit<AuthConfig, \"cookie\" | \"session\" | \"magicLink\" | \"otp\" | \"rateLimit\" | \"allowedEmails\" | \"onSignUp\">> {\n  basePath: string;\n  cookieName: string;\n  cookieDomain?: string;\n  cookieSameSite: \"Lax\" | \"Strict\" | \"None\";\n  cookieSecure: boolean;\n  sessionTtlMs: number;\n  magicLinkTtlMs: number;\n  magicLinkFrom: string;\n  otpTtlMs: number;\n  otpDigits: number;\n  otpMaxAttempts: number;\n  rateMax: number;\n  rateWindowMs: number;\n  allowedEmails?: string[];\n  onSignUp?: (user: User) => void | Promise<void>;\n}\n\nexport interface Auth {\n  /** Fetch handler for `${basePath}/*`. Returns null for non-auth routes so the\n   *  host app can continue handling the request. */\n  handler(request: Request): Promise<Response | null>;\n  /** Resolve the current authenticated + MFA-satisfied session, or null. */\n  getSession(request: Request): Promise<{ session: Session; user: User } | null>;\n  config: ResolvedConfig;\n}\n\nexport function createAuth(config: AuthConfig): Auth {\n  const cfg = resolveConfig(config);\n  const { storage } = cfg;\n\n  async function getSession(request: Request): Promise<{ session: Session; user: User } | null> {\n    const token = parseCookies(request.headers.get(\"cookie\"))[cfg.cookieName];\n    const session = await resolveSession(storage, token);\n    if (!session || !session.mfaSatisfied) return null;\n    const user = await storage.getUserById(session.userId);\n    if (!user) return null;\n    return { session, user };\n  }\n\n  async function handler(request: Request): Promise<Response | null> {\n    const url = new URL(request.url);\n    if (!url.pathname.startsWith(cfg.basePath + \"/\") && url.pathname !== cfg.basePath) {\n      return null;\n    }\n    const route = url.pathname.slice(cfg.basePath.length) || \"/\";\n    try {\n      return await dispatch(route, request, url, cfg);\n    } catch (err) {\n      if (err instanceof AuthError) {\n        return json({ error: err.code, message: err.message }, err.status);\n      }\n      throw err;\n    }\n  }\n\n  return { handler, getSession, config: cfg };\n}\n\n// ---- routing ---------------------------------------------------------------\n\nasync function dispatch(route: string, request: Request, url: URL, cfg: ResolvedConfig): Promise<Response> {\n  const m = request.method.toUpperCase();\n  const key = `${m} ${route}`;\n  switch (key) {\n    case \"GET /session\":\n      return handleSession(request, cfg);\n    case \"POST /logout\":\n      return handleLogout(request, cfg);\n\n    case \"POST /magic-link/start\":\n      return handleMagicLinkStart(request, cfg);\n    case \"GET /magic-link/verify\":\n      return handleMagicLinkVerify(request, url, cfg);\n\n    case \"POST /otp/verify\":\n      return handleOtpVerify(request, cfg);\n    case \"POST /totp/verify\":\n      return handleTotpVerify(request, cfg);\n\n    case \"POST /passkey/authenticate/start\":\n      return handlePasskeyAuthStart(cfg);\n    case \"POST /passkey/authenticate/finish\":\n      return handlePasskeyAuthFinish(request, cfg);\n    case \"POST /passkey/register/start\":\n      return handlePasskeyRegStart(request, cfg);\n    case \"POST /passkey/register/finish\":\n      return handlePasskeyRegFinish(request, cfg);\n\n    case \"POST /totp/enroll/start\":\n      return handleTotpEnrollStart(request, cfg);\n    case \"POST /totp/enroll/verify\":\n      return handleTotpEnrollVerify(request, cfg);\n\n    default:\n      return json({ error: \"not_found\", message: \"Unknown auth route.\" }, 404);\n  }\n}\n\n// ---- magic link ------------------------------------------------------------\n\nasync function handleMagicLinkStart(request: Request, cfg: ResolvedConfig): Promise<Response> {\n  const body = await readJson(request);\n  const email = String(body.email ?? \"\").trim().toLowerCase();\n  if (!isValidEmail(email)) throw new AuthError(\"bad_request\", \"Enter a valid email address.\", 400);\n\n  await enforceRateLimit(cfg, `ml:${email}`);\n\n  // Note: we return ok regardless of allowlist/existence to avoid leaking which\n  // emails are registered. The gate is enforced at verify time.\n  if (isEmailAllowed(email, cfg.allowedEmails)) {\n    const { id, secret } = await issueVerification(cfg.storage, {\n      identifier: email,\n      type: \"magic_link\",\n      kind: \"token\",\n      ttlMs: cfg.magicLinkTtlMs,\n    });\n    const link = new URL(cfg.basePath + \"/magic-link/verify\", primaryOrigin(cfg));\n    link.searchParams.set(\"id\", id);\n    link.searchParams.set(\"token\", secret);\n    const tpl = magicLinkEmail(cfg.rpName, link.toString());\n    await cfg.email.send({ to: email, ...tpl });\n  }\n\n  return json({ ok: true });\n}\n\nasync function handleMagicLinkVerify(request: Request, url: URL, cfg: ResolvedConfig): Promise<Response> {\n  const id = url.searchParams.get(\"id\") ?? \"\";\n  const token = url.searchParams.get(\"token\") ?? \"\";\n  const appOrigin = primaryOrigin(cfg);\n\n  let identifier: string;\n  try {\n    ({ identifier } = await consumeVerification(cfg.storage, { id, secret: token, type: \"magic_link\" }));\n  } catch {\n    return redirect(`${appOrigin}/?auth=error`);\n  }\n\n  if (!isEmailAllowed(identifier, cfg.allowedEmails)) {\n    return redirect(`${appOrigin}/?auth=denied`);\n  }\n\n  const user = await upsertUser(cfg, identifier);\n\n  // Decide whether a second factor is still owed.\n  const needsSecond =\n    cfg.secondFactor === \"otp\" || (cfg.secondFactor === \"totp\" && user.totpEnabled);\n\n  const { token: sessionToken } = await createSession(cfg.storage, {\n    userId: user.id,\n    mfaSatisfied: !needsSecond,\n    ip: clientIp(request),\n    userAgent: request.headers.get(\"user-agent\"),\n    ttlMs: cfg.sessionTtlMs,\n  });\n\n  const headers = new Headers();\n  appendSessionCookie(headers, cfg, sessionToken);\n\n  if (cfg.secondFactor === \"otp\") {\n    // Email OTP is the 2FA step: mint a code, email it, stash its id in a cookie.\n    const { id: otpId, secret: code } = await issueVerification(cfg.storage, {\n      identifier: user.email,\n      type: \"email_otp\",\n      kind: \"otp\",\n      digits: cfg.otpDigits,\n      ttlMs: cfg.otpTtlMs,\n    });\n    await cfg.email.send({ to: user.email, ...otpEmail(cfg.rpName, code) });\n    headers.append(\"Set-Cookie\", serializeCookie(OTP_COOKIE, otpId, cookieOpts(cfg, Math.ceil(cfg.otpTtlMs / 1000))));\n    headers.set(\"Location\", `${appOrigin}/?auth=otp`);\n    return new Response(null, { status: 302, headers });\n  }\n\n  headers.set(\"Location\", needsSecond ? `${appOrigin}/?auth=totp` : `${appOrigin}/?auth=ok`);\n  return new Response(null, { status: 302, headers });\n}\n\n// ---- second factor: email OTP ----------------------------------------------\n\nasync function handleOtpVerify(request: Request, cfg: ResolvedConfig): Promise<Response> {\n  const body = await readJson(request);\n  const code = String(body.code ?? \"\").replace(/\\s+/g, \"\");\n  const cookies = parseCookies(request.headers.get(\"cookie\"));\n  const sessionToken = cookies[cfg.cookieName];\n  const otpId = cookies[OTP_COOKIE];\n\n  const session = await resolveSession(cfg.storage, sessionToken);\n  if (!session) throw new AuthError(\"bad_request\", \"No pending sign-in.\", 400);\n  if (session.mfaSatisfied) return json({ ok: true });\n  if (!otpId) throw new AuthError(\"bad_request\", \"No pending code. Start over.\", 400);\n\n  await consumeVerification(cfg.storage, {\n    id: otpId,\n    secret: code,\n    type: \"email_otp\",\n    maxAttempts: cfg.otpMaxAttempts,\n  });\n\n  await markMfaSatisfied(cfg.storage, session.id);\n  const headers = new Headers();\n  headers.append(\"Set-Cookie\", serializeCookie(OTP_COOKIE, \"\", cookieOpts(cfg, 0)));\n  return json({ ok: true }, 200, headers);\n}\n\n// ---- second factor: TOTP ---------------------------------------------------\n\nasync function handleTotpVerify(request: Request, cfg: ResolvedConfig): Promise<Response> {\n  const body = await readJson(request);\n  const code = String(body.code ?? \"\");\n  const session = await resolveSession(cfg.storage, parseCookies(request.headers.get(\"cookie\"))[cfg.cookieName]);\n  if (!session) throw new AuthError(\"bad_request\", \"No pending sign-in.\", 400);\n  if (session.mfaSatisfied) return json({ ok: true });\n\n  const user = await cfg.storage.getUserById(session.userId);\n  if (!user) throw new AuthError(\"not_found\", \"Account not found.\", 400);\n  const ok = await verifyTotpLogin(cfg.storage, user.id, code, cfg.rpName, user.email);\n  if (!ok) throw new AuthError(\"invalid_token\", \"That code didn't match.\", 400);\n\n  await markMfaSatisfied(cfg.storage, session.id);\n  return json({ ok: true });\n}\n\n// ---- passkey authentication ------------------------------------------------\n\nasync function handlePasskeyAuthStart(cfg: ResolvedConfig): Promise<Response> {\n  const { options, challengeId } = await startPasskeyAuthentication(cfg.storage, cfg);\n  return json({ options, challengeId });\n}\n\nasync function handlePasskeyAuthFinish(request: Request, cfg: ResolvedConfig): Promise<Response> {\n  const body = await readJson(request);\n  const { user } = await finishPasskeyAuthentication(cfg.storage, cfg, {\n    challengeId: String(body.challengeId ?? \"\"),\n    response: body.response,\n  });\n  if (!isEmailAllowed(user.email, cfg.allowedEmails)) {\n    throw new AuthError(\"not_allowed\", \"This account isn't permitted here.\", 403);\n  }\n  // A passkey with user verification is a strong single factor \u2014 no extra 2FA.\n  const { token } = await createSession(cfg.storage, {\n    userId: user.id,\n    mfaSatisfied: true,\n    ip: clientIp(request),\n    userAgent: request.headers.get(\"user-agent\"),\n    ttlMs: cfg.sessionTtlMs,\n  });\n  const headers = new Headers();\n  appendSessionCookie(headers, cfg, token);\n  return json({ ok: true, user: publicUser(user) }, 200, headers);\n}\n\n// ---- passkey registration (requires an authenticated session) --------------\n\nasync function handlePasskeyRegStart(request: Request, cfg: ResolvedConfig): Promise<Response> {\n  const auth = await requireSession(request, cfg);\n  const { options, challengeId } = await startPasskeyRegistration(cfg.storage, cfg, auth.user);\n  return json({ options, challengeId });\n}\n\nasync function handlePasskeyRegFinish(request: Request, cfg: ResolvedConfig): Promise<Response> {\n  const auth = await requireSession(request, cfg);\n  const body = await readJson(request);\n  const credential = await finishPasskeyRegistration(cfg.storage, cfg, {\n    userId: auth.user.id,\n    challengeId: String(body.challengeId ?? \"\"),\n    response: body.response,\n    deviceName: body.deviceName ? String(body.deviceName) : undefined,\n  });\n  return json({ ok: true, credentialId: credential.id });\n}\n\n// ---- TOTP enrollment (requires an authenticated session) -------------------\n\nasync function handleTotpEnrollStart(request: Request, cfg: ResolvedConfig): Promise<Response> {\n  const auth = await requireSession(request, cfg);\n  const enrollment = await beginTotpEnrollment(cfg.storage, auth.user.id, cfg.rpName, auth.user.email);\n  return json(enrollment);\n}\n\nasync function handleTotpEnrollVerify(request: Request, cfg: ResolvedConfig): Promise<Response> {\n  const auth = await requireSession(request, cfg);\n  const body = await readJson(request);\n  const ok = await verifyTotpEnrollment(cfg.storage, auth.user.id, String(body.code ?? \"\"), cfg.rpName, auth.user.email);\n  if (!ok) throw new AuthError(\"invalid_token\", \"That code didn't match.\", 400);\n  return json({ ok: true });\n}\n\n// ---- session / logout ------------------------------------------------------\n\nasync function handleSession(request: Request, cfg: ResolvedConfig): Promise<Response> {\n  const token = parseCookies(request.headers.get(\"cookie\"))[cfg.cookieName];\n  const session = await resolveSession(cfg.storage, token);\n  if (!session) return json({ authenticated: false });\n  const user = await cfg.storage.getUserById(session.userId);\n  if (!user) return json({ authenticated: false });\n  if (!session.mfaSatisfied) {\n    return json({ authenticated: false, mfaPending: true, method: cfg.secondFactor });\n  }\n  return json({ authenticated: true, user: publicUser(user) });\n}\n\nasync function handleLogout(request: Request, cfg: ResolvedConfig): Promise<Response> {\n  const token = parseCookies(request.headers.get(\"cookie\"))[cfg.cookieName];\n  if (token) await destroySession(cfg.storage, token);\n  const headers = new Headers();\n  headers.append(\"Set-Cookie\", serializeCookie(cfg.cookieName, \"\", cookieOpts(cfg, 0)));\n  return json({ ok: true }, 200, headers);\n}\n\n// ---- shared helpers --------------------------------------------------------\n\nasync function requireSession(request: Request, cfg: ResolvedConfig): Promise<{ session: Session; user: User }> {\n  const token = parseCookies(request.headers.get(\"cookie\"))[cfg.cookieName];\n  const session = await resolveSession(cfg.storage, token);\n  if (!session || !session.mfaSatisfied) throw new AuthError(\"not_allowed\", \"Sign in required.\", 401);\n  const user = await cfg.storage.getUserById(session.userId);\n  if (!user) throw new AuthError(\"not_found\", \"Account not found.\", 401);\n  return { session, user };\n}\n\nasync function upsertUser(cfg: ResolvedConfig, email: string): Promise<User> {\n  const existing = await cfg.storage.getUserByEmail(email);\n  if (existing) {\n    if (!existing.emailVerified) return cfg.storage.updateUser(existing.id, { emailVerified: true });\n    return existing;\n  }\n  const user = await cfg.storage.createUser({\n    id: randomToken(16),\n    email,\n    emailVerified: true,\n    totpEnabled: false,\n  });\n  await cfg.onSignUp?.(user);\n  return user;\n}\n\nasync function enforceRateLimit(cfg: ResolvedConfig, key: string): Promise<void> {\n  const { count } = await cfg.storage.rateLimitHit(key, cfg.rateWindowMs);\n  if (count > cfg.rateMax) {\n    throw new AuthError(\"rate_limited\", \"Too many attempts. Try again later.\", 429);\n  }\n}\n\nfunction appendSessionCookie(headers: Headers, cfg: ResolvedConfig, token: string): void {\n  headers.append(\"Set-Cookie\", serializeCookie(cfg.cookieName, token, cookieOpts(cfg, Math.ceil(cfg.sessionTtlMs / 1000))));\n}\n\nfunction cookieOpts(cfg: ResolvedConfig, maxAge: number) {\n  return {\n    path: \"/\",\n    httpOnly: true,\n    sameSite: cfg.cookieSameSite,\n    secure: cfg.cookieSecure,\n    domain: cfg.cookieDomain,\n    maxAge,\n  };\n}\n\nfunction publicUser(u: User) {\n  return { id: u.id, email: u.email, displayName: u.displayName ?? null, totpEnabled: u.totpEnabled };\n}\n\nfunction primaryOrigin(cfg: ResolvedConfig): string {\n  return Array.isArray(cfg.origin) ? cfg.origin[0]! : cfg.origin;\n}\n\nfunction clientIp(request: Request): string | null {\n  return (\n    request.headers.get(\"cf-connecting-ip\") ??\n    request.headers.get(\"x-forwarded-for\")?.split(\",\")[0]?.trim() ??\n    null\n  );\n}\n\nasync function readJson(request: Request): Promise<Record<string, unknown>> {\n  try {\n    const data = await request.json();\n    return (data && typeof data === \"object\" ? data : {}) as Record<string, unknown>;\n  } catch {\n    return {};\n  }\n}\n\nfunction json(data: unknown, status = 200, headers = new Headers()): Response {\n  headers.set(\"content-type\", \"application/json\");\n  return new Response(JSON.stringify(data), { status, headers });\n}\n\nfunction redirect(location: string): Response {\n  return new Response(null, { status: 302, headers: { Location: location } });\n}\n\n// ---- config resolution -----------------------------------------------------\n\nfunction resolveConfig(c: AuthConfig): ResolvedConfig {\n  if (!c.secret || c.secret.length < 16) {\n    throw new AuthError(\"misconfigured\", \"config.secret must be at least 16 characters.\", 500);\n  }\n  const magicLinkFrom = c.magicLink?.from;\n  if (!magicLinkFrom) {\n    throw new AuthError(\"misconfigured\", \"config.magicLink.from is required.\", 500);\n  }\n  return {\n    storage: c.storage,\n    email: c.email,\n    secret: c.secret,\n    rpID: c.rpID,\n    rpName: c.rpName,\n    origin: c.origin,\n    secondFactor: c.secondFactor ?? \"otp\",\n    basePath: (c.basePath ?? \"/api/auth\").replace(/\\/$/, \"\"),\n    cookieName: c.cookie?.name ?? \"pl_session\",\n    cookieDomain: c.cookie?.domain,\n    cookieSameSite: c.cookie?.sameSite ?? \"Lax\",\n    cookieSecure: c.cookie?.secure ?? true,\n    sessionTtlMs: c.session?.ttlMs ?? 7 * 24 * 60 * 60 * 1000,\n    magicLinkTtlMs: c.magicLink?.ttlMs ?? 15 * 60 * 1000,\n    magicLinkFrom,\n    otpTtlMs: c.otp?.ttlMs ?? 10 * 60 * 1000,\n    otpDigits: c.otp?.digits ?? 6,\n    otpMaxAttempts: c.otp?.maxAttempts ?? 5,\n    rateMax: c.rateLimit?.max ?? 5,\n    rateWindowMs: c.rateLimit?.windowMs ?? 15 * 60 * 1000,\n    allowedEmails: c.allowedEmails,\n    onSignUp: c.onSignUp,\n  };\n}\n",
+      "structuredPatch": [
+        {
+          "oldStart": 150,
+          "oldLines": 7,
+          "newStart": 150,
+          "newLines": 7,
+          "lines": [
+            "     link.searchParams.set(\"id\", id);",
+            "     link.searchParams.set(\"token\", secret);",
+            "     const tpl = magicLinkEmail(cfg.rpName, link.toString());",
+            "-    await cfg.email.send({ to: email, ...tpl });",
+            "+    await cfg.email.send({ to: email, from: cfg.magicLinkFrom, ...tpl });",
+            "   }",
+            " ",
+            "   return json({ ok: true });"
+          ]
+        }
+      ],
+      "userModified": false,
+      "replaceAll": false
+    },
+    "tool_use_id": "toolu_01NCDd7V96NscMBqyX7L6V5w",
+    "duration_ms": 7
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core/src/auth.ts",
+      "old_string": "    await cfg.email.send({ to: user.email, ...otpEmail(cfg.rpName, code) });",
+      "new_string": "    await cfg.email.send({ to: user.email, from: cfg.magicLinkFrom, ...otpEmail(cfg.rpName, code) });",
+      "replace_all": false
+    },
+    "tool_response": {
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core/src/auth.ts",
+      "oldString": "    await cfg.email.send({ to: user.email, ...otpEmail(cfg.rpName, code) });",
+      "newString": "    await cfg.email.send({ to: user.email, from: cfg.magicLinkFrom, ...otpEmail(cfg.rpName, code) });",
+      "originalFile": "import { isEmailAllowed, isValidEmail } from \"./allowlist.js\";\nimport { parseCookies, serializeCookie } from \"./cookies.js\";\nimport { randomToken } from \"./crypto.js\";\nimport { magicLinkEmail, otpEmail } from \"./emails.js\";\nimport {\n  finishPasskeyAuthentication,\n  finishPasskeyRegistration,\n  startPasskeyAuthentication,\n  startPasskeyRegistration,\n} from \"./passkey.js\";\nimport {\n  createSession,\n  destroySession,\n  markMfaSatisfied,\n  resolveSession,\n} from \"./session.js\";\nimport {\n  beginTotpEnrollment,\n  verifyTotpEnrollment,\n  verifyTotpLogin,\n} from \"./totp.js\";\nimport { AuthError } from \"./types.js\";\nimport type { AuthConfig, Session, User } from \"./types.js\";\nimport { consumeVerification, issueVerification } from \"./verification.js\";\n\n// createAuth() returns the whole auth surface behind ONE stable object. Host apps\n// mount `auth.handler` on their `${basePath}/*` routes and call `auth.getSession`\n// in their own code. Nothing about the underlying engine leaks out.\n\nconst OTP_COOKIE = \"pl_otp\";\n\ninterface ResolvedConfig extends Required<Omit<AuthConfig, \"cookie\" | \"session\" | \"magicLink\" | \"otp\" | \"rateLimit\" | \"allowedEmails\" | \"onSignUp\">> {\n  basePath: string;\n  cookieName: string;\n  cookieDomain?: string;\n  cookieSameSite: \"Lax\" | \"Strict\" | \"None\";\n  cookieSecure: boolean;\n  sessionTtlMs: number;\n  magicLinkTtlMs: number;\n  magicLinkFrom: string;\n  otpTtlMs: number;\n  otpDigits: number;\n  otpMaxAttempts: number;\n  rateMax: number;\n  rateWindowMs: number;\n  allowedEmails?: string[];\n  onSignUp?: (user: User) => void | Promise<void>;\n}\n\nexport interface Auth {\n  /** Fetch handler for `${basePath}/*`. Returns null for non-auth routes so the\n   *  host app can continue handling the request. */\n  handler(request: Request): Promise<Response | null>;\n  /** Resolve the current authenticated + MFA-satisfied session, or null. */\n  getSession(request: Request): Promise<{ session: Session; user: User } | null>;\n  config: ResolvedConfig;\n}\n\nexport function createAuth(config: AuthConfig): Auth {\n  const cfg = resolveConfig(config);\n  const { storage } = cfg;\n\n  async function getSession(request: Request): Promise<{ session: Session; user: User } | null> {\n    const token = parseCookies(request.headers.get(\"cookie\"))[cfg.cookieName];\n    const session = await resolveSession(storage, token);\n    if (!session || !session.mfaSatisfied) return null;\n    const user = await storage.getUserById(session.userId);\n    if (!user) return null;\n    return { session, user };\n  }\n\n  async function handler(request: Request): Promise<Response | null> {\n    const url = new URL(request.url);\n    if (!url.pathname.startsWith(cfg.basePath + \"/\") && url.pathname !== cfg.basePath) {\n      return null;\n    }\n    const route = url.pathname.slice(cfg.basePath.length) || \"/\";\n    try {\n      return await dispatch(route, request, url, cfg);\n    } catch (err) {\n      if (err instanceof AuthError) {\n        return json({ error: err.code, message: err.message }, err.status);\n      }\n      throw err;\n    }\n  }\n\n  return { handler, getSession, config: cfg };\n}\n\n// ---- routing ---------------------------------------------------------------\n\nasync function dispatch(route: string, request: Request, url: URL, cfg: ResolvedConfig): Promise<Response> {\n  const m = request.method.toUpperCase();\n  const key = `${m} ${route}`;\n  switch (key) {\n    case \"GET /session\":\n      return handleSession(request, cfg);\n    case \"POST /logout\":\n      return handleLogout(request, cfg);\n\n    case \"POST /magic-link/start\":\n      return handleMagicLinkStart(request, cfg);\n    case \"GET /magic-link/verify\":\n      return handleMagicLinkVerify(request, url, cfg);\n\n    case \"POST /otp/verify\":\n      return handleOtpVerify(request, cfg);\n    case \"POST /totp/verify\":\n      return handleTotpVerify(request, cfg);\n\n    case \"POST /passkey/authenticate/start\":\n      return handlePasskeyAuthStart(cfg);\n    case \"POST /passkey/authenticate/finish\":\n      return handlePasskeyAuthFinish(request, cfg);\n    case \"POST /passkey/register/start\":\n      return handlePasskeyRegStart(request, cfg);\n    case \"POST /passkey/register/finish\":\n      return handlePasskeyRegFinish(request, cfg);\n\n    case \"POST /totp/enroll/start\":\n      return handleTotpEnrollStart(request, cfg);\n    case \"POST /totp/enroll/verify\":\n      return handleTotpEnrollVerify(request, cfg);\n\n    default:\n      return json({ error: \"not_found\", message: \"Unknown auth route.\" }, 404);\n  }\n}\n\n// ---- magic link ------------------------------------------------------------\n\nasync function handleMagicLinkStart(request: Request, cfg: ResolvedConfig): Promise<Response> {\n  const body = await readJson(request);\n  const email = String(body.email ?? \"\").trim().toLowerCase();\n  if (!isValidEmail(email)) throw new AuthError(\"bad_request\", \"Enter a valid email address.\", 400);\n\n  await enforceRateLimit(cfg, `ml:${email}`);\n\n  // Note: we return ok regardless of allowlist/existence to avoid leaking which\n  // emails are registered. The gate is enforced at verify time.\n  if (isEmailAllowed(email, cfg.allowedEmails)) {\n    const { id, secret } = await issueVerification(cfg.storage, {\n      identifier: email,\n      type: \"magic_link\",\n      kind: \"token\",\n      ttlMs: cfg.magicLinkTtlMs,\n    });\n    const link = new URL(cfg.basePath + \"/magic-link/verify\", primaryOrigin(cfg));\n    link.searchParams.set(\"id\", id);\n    link.searchParams.set(\"token\", secret);\n    const tpl = magicLinkEmail(cfg.rpName, link.toString());\n    await cfg.email.send({ to: email, from: cfg.magicLinkFrom, ...tpl });\n  }\n\n  return json({ ok: true });\n}\n\nasync function handleMagicLinkVerify(request: Request, url: URL, cfg: ResolvedConfig): Promise<Response> {\n  const id = url.searchParams.get(\"id\") ?? \"\";\n  const token = url.searchParams.get(\"token\") ?? \"\";\n  const appOrigin = primaryOrigin(cfg);\n\n  let identifier: string;\n  try {\n    ({ identifier } = await consumeVerification(cfg.storage, { id, secret: token, type: \"magic_link\" }));\n  } catch {\n    return redirect(`${appOrigin}/?auth=error`);\n  }\n\n  if (!isEmailAllowed(identifier, cfg.allowedEmails)) {\n    return redirect(`${appOrigin}/?auth=denied`);\n  }\n\n  const user = await upsertUser(cfg, identifier);\n\n  // Decide whether a second factor is still owed.\n  const needsSecond =\n    cfg.secondFactor === \"otp\" || (cfg.secondFactor === \"totp\" && user.totpEnabled);\n\n  const { token: sessionToken } = await createSession(cfg.storage, {\n    userId: user.id,\n    mfaSatisfied: !needsSecond,\n    ip: clientIp(request),\n    userAgent: request.headers.get(\"user-agent\"),\n    ttlMs: cfg.sessionTtlMs,\n  });\n\n  const headers = new Headers();\n  appendSessionCookie(headers, cfg, sessionToken);\n\n  if (cfg.secondFactor === \"otp\") {\n    // Email OTP is the 2FA step: mint a code, email it, stash its id in a cookie.\n    const { id: otpId, secret: code } = await issueVerification(cfg.storage, {\n      identifier: user.email,\n      type: \"email_otp\",\n      kind: \"otp\",\n      digits: cfg.otpDigits,\n      ttlMs: cfg.otpTtlMs,\n    });\n    await cfg.email.send({ to: user.email, ...otpEmail(cfg.rpName, code) });\n    headers.append(\"Set-Cookie\", serializeCookie(OTP_COOKIE, otpId, cookieOpts(cfg, Math.ceil(cfg.otpTtlMs / 1000))));\n    headers.set(\"Location\", `${appOrigin}/?auth=otp`);\n    return new Response(null, { status: 302, headers });\n  }\n\n  headers.set(\"Location\", needsSecond ? `${appOrigin}/?auth=totp` : `${appOrigin}/?auth=ok`);\n  return new Response(null, { status: 302, headers });\n}\n\n// ---- second factor: email OTP ----------------------------------------------\n\nasync function handleOtpVerify(request: Request, cfg: ResolvedConfig): Promise<Response> {\n  const body = await readJson(request);\n  const code = String(body.code ?? \"\").replace(/\\s+/g, \"\");\n  const cookies = parseCookies(request.headers.get(\"cookie\"));\n  const sessionToken = cookies[cfg.cookieName];\n  const otpId = cookies[OTP_COOKIE];\n\n  const session = await resolveSession(cfg.storage, sessionToken);\n  if (!session) throw new AuthError(\"bad_request\", \"No pending sign-in.\", 400);\n  if (session.mfaSatisfied) return json({ ok: true });\n  if (!otpId) throw new AuthError(\"bad_request\", \"No pending code. Start over.\", 400);\n\n  await consumeVerification(cfg.storage, {\n    id: otpId,\n    secret: code,\n    type: \"email_otp\",\n    maxAttempts: cfg.otpMaxAttempts,\n  });\n\n  await markMfaSatisfied(cfg.storage, session.id);\n  const headers = new Headers();\n  headers.append(\"Set-Cookie\", serializeCookie(OTP_COOKIE, \"\", cookieOpts(cfg, 0)));\n  return json({ ok: true }, 200, headers);\n}\n\n// ---- second factor: TOTP ---------------------------------------------------\n\nasync function handleTotpVerify(request: Request, cfg: ResolvedConfig): Promise<Response> {\n  const body = await readJson(request);\n  const code = String(body.code ?? \"\");\n  const session = await resolveSession(cfg.storage, parseCookies(request.headers.get(\"cookie\"))[cfg.cookieName]);\n  if (!session) throw new AuthError(\"bad_request\", \"No pending sign-in.\", 400);\n  if (session.mfaSatisfied) return json({ ok: true });\n\n  const user = await cfg.storage.getUserById(session.userId);\n  if (!user) throw new AuthError(\"not_found\", \"Account not found.\", 400);\n  const ok = await verifyTotpLogin(cfg.storage, user.id, code, cfg.rpName, user.email);\n  if (!ok) throw new AuthError(\"invalid_token\", \"That code didn't match.\", 400);\n\n  await markMfaSatisfied(cfg.storage, session.id);\n  return json({ ok: true });\n}\n\n// ---- passkey authentication ------------------------------------------------\n\nasync function handlePasskeyAuthStart(cfg: ResolvedConfig): Promise<Response> {\n  const { options, challengeId } = await startPasskeyAuthentication(cfg.storage, cfg);\n  return json({ options, challengeId });\n}\n\nasync function handlePasskeyAuthFinish(request: Request, cfg: ResolvedConfig): Promise<Response> {\n  const body = await readJson(request);\n  const { user } = await finishPasskeyAuthentication(cfg.storage, cfg, {\n    challengeId: String(body.challengeId ?? \"\"),\n    response: body.response,\n  });\n  if (!isEmailAllowed(user.email, cfg.allowedEmails)) {\n    throw new AuthError(\"not_allowed\", \"This account isn't permitted here.\", 403);\n  }\n  // A passkey with user verification is a strong single factor \u2014 no extra 2FA.\n  const { token } = await createSession(cfg.storage, {\n    userId: user.id,\n    mfaSatisfied: true,\n    ip: clientIp(request),\n    userAgent: request.headers.get(\"user-agent\"),\n    ttlMs: cfg.sessionTtlMs,\n  });\n  const headers = new Headers();\n  appendSessionCookie(headers, cfg, token);\n  return json({ ok: true, user: publicUser(user) }, 200, headers);\n}\n\n// ---- passkey registration (requires an authenticated session) --------------\n\nasync function handlePasskeyRegStart(request: Request, cfg: ResolvedConfig): Promise<Response> {\n  const auth = await requireSession(request, cfg);\n  const { options, challengeId } = await startPasskeyRegistration(cfg.storage, cfg, auth.user);\n  return json({ options, challengeId });\n}\n\nasync function handlePasskeyRegFinish(request: Request, cfg: ResolvedConfig): Promise<Response> {\n  const auth = await requireSession(request, cfg);\n  const body = await readJson(request);\n  const credential = await finishPasskeyRegistration(cfg.storage, cfg, {\n    userId: auth.user.id,\n    challengeId: String(body.challengeId ?? \"\"),\n    response: body.response,\n    deviceName: body.deviceName ? String(body.deviceName) : undefined,\n  });\n  return json({ ok: true, credentialId: credential.id });\n}\n\n// ---- TOTP enrollment (requires an authenticated session) -------------------\n\nasync function handleTotpEnrollStart(request: Request, cfg: ResolvedConfig): Promise<Response> {\n  const auth = await requireSession(request, cfg);\n  const enrollment = await beginTotpEnrollment(cfg.storage, auth.user.id, cfg.rpName, auth.user.email);\n  return json(enrollment);\n}\n\nasync function handleTotpEnrollVerify(request: Request, cfg: ResolvedConfig): Promise<Response> {\n  const auth = await requireSession(request, cfg);\n  const body = await readJson(request);\n  const ok = await verifyTotpEnrollment(cfg.storage, auth.user.id, String(body.code ?? \"\"), cfg.rpName, auth.user.email);\n  if (!ok) throw new AuthError(\"invalid_token\", \"That code didn't match.\", 400);\n  return json({ ok: true });\n}\n\n// ---- session / logout ------------------------------------------------------\n\nasync function handleSession(request: Request, cfg: ResolvedConfig): Promise<Response> {\n  const token = parseCookies(request.headers.get(\"cookie\"))[cfg.cookieName];\n  const session = await resolveSession(cfg.storage, token);\n  if (!session) return json({ authenticated: false });\n  const user = await cfg.storage.getUserById(session.userId);\n  if (!user) return json({ authenticated: false });\n  if (!session.mfaSatisfied) {\n    return json({ authenticated: false, mfaPending: true, method: cfg.secondFactor });\n  }\n  return json({ authenticated: true, user: publicUser(user) });\n}\n\nasync function handleLogout(request: Request, cfg: ResolvedConfig): Promise<Response> {\n  const token = parseCookies(request.headers.get(\"cookie\"))[cfg.cookieName];\n  if (token) await destroySession(cfg.storage, token);\n  const headers = new Headers();\n  headers.append(\"Set-Cookie\", serializeCookie(cfg.cookieName, \"\", cookieOpts(cfg, 0)));\n  return json({ ok: true }, 200, headers);\n}\n\n// ---- shared helpers --------------------------------------------------------\n\nasync function requireSession(request: Request, cfg: ResolvedConfig): Promise<{ session: Session; user: User }> {\n  const token = parseCookies(request.headers.get(\"cookie\"))[cfg.cookieName];\n  const session = await resolveSession(cfg.storage, token);\n  if (!session || !session.mfaSatisfied) throw new AuthError(\"not_allowed\", \"Sign in required.\", 401);\n  const user = await cfg.storage.getUserById(session.userId);\n  if (!user) throw new AuthError(\"not_found\", \"Account not found.\", 401);\n  return { session, user };\n}\n\nasync function upsertUser(cfg: ResolvedConfig, email: string): Promise<User> {\n  const existing = await cfg.storage.getUserByEmail(email);\n  if (existing) {\n    if (!existing.emailVerified) return cfg.storage.updateUser(existing.id, { emailVerified: true });\n    return existing;\n  }\n  const user = await cfg.storage.createUser({\n    id: randomToken(16),\n    email,\n    emailVerified: true,\n    totpEnabled: false,\n  });\n  await cfg.onSignUp?.(user);\n  return user;\n}\n\nasync function enforceRateLimit(cfg: ResolvedConfig, key: string): Promise<void> {\n  const { count } = await cfg.storage.rateLimitHit(key, cfg.rateWindowMs);\n  if (count > cfg.rateMax) {\n    throw new AuthError(\"rate_limited\", \"Too many attempts. Try again later.\", 429);\n  }\n}\n\nfunction appendSessionCookie(headers: Headers, cfg: ResolvedConfig, token: string): void {\n  headers.append(\"Set-Cookie\", serializeCookie(cfg.cookieName, token, cookieOpts(cfg, Math.ceil(cfg.sessionTtlMs / 1000))));\n}\n\nfunction cookieOpts(cfg: ResolvedConfig, maxAge: number) {\n  return {\n    path: \"/\",\n    httpOnly: true,\n    sameSite: cfg.cookieSameSite,\n    secure: cfg.cookieSecure,\n    domain: cfg.cookieDomain,\n    maxAge,\n  };\n}\n\nfunction publicUser(u: User) {\n  return { id: u.id, email: u.email, displayName: u.displayName ?? null, totpEnabled: u.totpEnabled };\n}\n\nfunction primaryOrigin(cfg: ResolvedConfig): string {\n  return Array.isArray(cfg.origin) ? cfg.origin[0]! : cfg.origin;\n}\n\nfunction clientIp(request: Request): string | null {\n  return (\n    request.headers.get(\"cf-connecting-ip\") ??\n    request.headers.get(\"x-forwarded-for\")?.split(\",\")[0]?.trim() ??\n    null\n  );\n}\n\nasync function readJson(request: Request): Promise<Record<string, unknown>> {\n  try {\n    const data = await request.json();\n    return (data && typeof data === \"object\" ? data : {}) as Record<string, unknown>;\n  } catch {\n    return {};\n  }\n}\n\nfunction json(data: unknown, status = 200, headers = new Headers()): Response {\n  headers.set(\"content-type\", \"application/json\");\n  return new Response(JSON.stringify(data), { status, headers });\n}\n\nfunction redirect(location: string): Response {\n  return new Response(null, { status: 302, headers: { Location: location } });\n}\n\n// ---- config resolution -----------------------------------------------------\n\nfunction resolveConfig(c: AuthConfig): ResolvedConfig {\n  if (!c.secret || c.secret.length < 16) {\n    throw new AuthError(\"misconfigured\", \"config.secret must be at least 16 characters.\", 500);\n  }\n  const magicLinkFrom = c.magicLink?.from;\n  if (!magicLinkFrom) {\n    throw new AuthError(\"misconfigured\", \"config.magicLink.from is required.\", 500);\n  }\n  return {\n    storage: c.storage,\n    email: c.email,\n    secret: c.secret,\n    rpID: c.rpID,\n    rpName: c.rpName,\n    origin: c.origin,\n    secondFactor: c.secondFactor ?? \"otp\",\n    basePath: (c.basePath ?? \"/api/auth\").replace(/\\/$/, \"\"),\n    cookieName: c.cookie?.name ?? \"pl_session\",\n    cookieDomain: c.cookie?.domain,\n    cookieSameSite: c.cookie?.sameSite ?? \"Lax\",\n    cookieSecure: c.cookie?.secure ?? true,\n    sessionTtlMs: c.session?.ttlMs ?? 7 * 24 * 60 * 60 * 1000,\n    magicLinkTtlMs: c.magicLink?.ttlMs ?? 15 * 60 * 1000,\n    magicLinkFrom,\n    otpTtlMs: c.otp?.ttlMs ?? 10 * 60 * 1000,\n    otpDigits: c.otp?.digits ?? 6,\n    otpMaxAttempts: c.otp?.maxAttempts ?? 5,\n    rateMax: c.rateLimit?.max ?? 5,\n    rateWindowMs: c.rateLimit?.windowMs ?? 15 * 60 * 1000,\n    allowedEmails: c.allowedEmails,\n    onSignUp: c.onSignUp,\n  };\n}\n",
+      "structuredPatch": [
+        {
+          "oldStart": 198,
+          "oldLines": 7,
+          "newStart": 198,
+          "newLines": 7,
+          "lines": [
+            "       digits: cfg.otpDigits,",
+            "       ttlMs: cfg.otpTtlMs,",
+            "     });",
+            "-    await cfg.email.send({ to: user.email, ...otpEmail(cfg.rpName, code) });",
+            "+    await cfg.email.send({ to: user.email, from: cfg.magicLinkFrom, ...otpEmail(cfg.rpName, code) });",
+            "     headers.append(\"Set-Cookie\", serializeCookie(OTP_COOKIE, otpId, cookieOpts(cfg, Math.ceil(cfg.otpTtlMs / 1000))));",
+            "     headers.set(\"Location\", `${appOrigin}/?auth=otp`);",
+            "     return new Response(null, { status: 302, headers });"
+          ]
+        }
+      ],
+      "userModified": false,
+      "replaceAll": false
+    },
+    "tool_use_id": "toolu_01Nu8ZRCFBLJPKDGHxy92jui",
+    "duration_ms": 9
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/email/package.json",
+      "content": "{\n  \"name\": \"@passwordless-auth/email\",\n  \"version\": \"0.0.0\",\n  \"description\": \"Email adapters for @passwordless-auth/core \u2014 Cloudflare Email (binding + REST), Resend, Mailgun. Fetch-based, zero runtime dependencies.\",\n  \"license\": \"MIT\",\n  \"type\": \"module\",\n  \"main\": \"./dist/index.js\",\n  \"types\": \"./dist/index.d.ts\",\n  \"exports\": {\n    \".\": { \"types\": \"./dist/index.d.ts\", \"import\": \"./dist/index.js\" }\n  },\n  \"files\": [\"dist\"],\n  \"scripts\": {\n    \"build\": \"tsup\",\n    \"typecheck\": \"tsc --noEmit\"\n  },\n  \"peerDependencies\": {\n    \"@passwordless-auth/core\": \"workspace:*\"\n  },\n  \"devDependencies\": {\n    \"@passwordless-auth/core\": \"workspace:*\",\n    \"tsup\": \"^8.3.5\",\n    \"typescript\": \"^5.7.2\"\n  }\n}\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/email/package.json",
+      "content": "{\n  \"name\": \"@passwordless-auth/email\",\n  \"version\": \"0.0.0\",\n  \"description\": \"Email adapters for @passwordless-auth/core \u2014 Cloudflare Email (binding + REST), Resend, Mailgun. Fetch-based, zero runtime dependencies.\",\n  \"license\": \"MIT\",\n  \"type\": \"module\",\n  \"main\": \"./dist/index.js\",\n  \"types\": \"./dist/index.d.ts\",\n  \"exports\": {\n    \".\": { \"types\": \"./dist/index.d.ts\", \"import\": \"./dist/index.js\" }\n  },\n  \"files\": [\"dist\"],\n  \"scripts\": {\n    \"build\": \"tsup\",\n    \"typecheck\": \"tsc --noEmit\"\n  },\n  \"peerDependencies\": {\n    \"@passwordless-auth/core\": \"workspace:*\"\n  },\n  \"devDependencies\": {\n    \"@passwordless-auth/core\": \"workspace:*\",\n    \"tsup\": \"^8.3.5\",\n    \"typescript\": \"^5.7.2\"\n  }\n}\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_01LzrqoUrok16SUkmn1TdfjS",
+    "duration_ms": 7
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/email/tsconfig.json",
+      "content": "{\n  \"extends\": \"../../tsconfig.base.json\",\n  \"compilerOptions\": {\n    \"outDir\": \"dist\",\n    \"rootDir\": \"src\"\n  },\n  \"include\": [\"src\"]\n}\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/email/tsconfig.json",
+      "content": "{\n  \"extends\": \"../../tsconfig.base.json\",\n  \"compilerOptions\": {\n    \"outDir\": \"dist\",\n    \"rootDir\": \"src\"\n  },\n  \"include\": [\"src\"]\n}\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_01Hnt9CzMi1VvY3KHUpWoxJ3",
+    "duration_ms": 4
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/email/tsup.config.ts",
+      "content": "import { defineConfig } from \"tsup\";\n\nexport default defineConfig({\n  entry: [\"src/index.ts\"],\n  format: [\"esm\"],\n  dts: true,\n  clean: true,\n  target: \"es2022\",\n  platform: \"neutral\",\n  external: [\"@passwordless-auth/core\"],\n});\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/email/tsup.config.ts",
+      "content": "import { defineConfig } from \"tsup\";\n\nexport default defineConfig({\n  entry: [\"src/index.ts\"],\n  format: [\"esm\"],\n  dts: true,\n  clean: true,\n  target: \"es2022\",\n  platform: \"neutral\",\n  external: [\"@passwordless-auth/core\"],\n});\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_01GRn8tm6KSN8fkqAuUmt5HS",
+    "duration_ms": 7
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/email/src/util.ts",
+      "content": "// Parse a \"Name <email@host>\" or bare \"email@host\" sender string.\nexport function parseFrom(from: string): { email: string; name?: string } {\n  const m = /^\\s*(.*?)\\s*<([^>]+)>\\s*$/.exec(from);\n  if (m) return { name: m[1] || undefined, email: m[2]!.trim() };\n  return { email: from.trim() };\n}\n\nexport class EmailSendError extends Error {\n  constructor(provider: string, status: number, detail: string) {\n    super(`[${provider}] email send failed (${status}): ${detail}`);\n    this.name = \"EmailSendError\";\n  }\n}\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/email/src/util.ts",
+      "content": "// Parse a \"Name <email@host>\" or bare \"email@host\" sender string.\nexport function parseFrom(from: string): { email: string; name?: string } {\n  const m = /^\\s*(.*?)\\s*<([^>]+)>\\s*$/.exec(from);\n  if (m) return { name: m[1] || undefined, email: m[2]!.trim() };\n  return { email: from.trim() };\n}\n\nexport class EmailSendError extends Error {\n  constructor(provider: string, status: number, detail: string) {\n    super(`[${provider}] email send failed (${status}): ${detail}`);\n    this.name = \"EmailSendError\";\n  }\n}\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_01FgBwK7T1ZhhcJztReaukW5",
+    "duration_ms": 6
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/email/src/cloudflare.ts",
+      "content": "import type { EmailAdapter, EmailMessage } from \"@passwordless-auth/core\";\nimport { EmailSendError, parseFrom } from \"./util.js\";\n\n// Cloudflare Email \u2014 two flavors.\n//\n// 1. Workers binding (recommended inside a Worker): no API keys. Requires the\n//    `send_email` binding in wrangler.jsonc and the sending domain onboarded via\n//    `wrangler email sending enable <domain>`.\n// 2. REST API (for Node / homelab / anything off-Workers): Bearer token.\n\ninterface SendEmailBinding {\n  send(message: {\n    to: string;\n    from: { email: string; name?: string };\n    subject: string;\n    html: string;\n    text: string;\n  }): Promise<unknown>;\n}\n\n/** Cloudflare Email via the Workers `send_email` binding. `from` defaults the\n *  sender when a message doesn't carry one. */\nexport function cloudflareEmail(binding: SendEmailBinding, opts: { from?: string } = {}): EmailAdapter {\n  return {\n    async send(message: EmailMessage) {\n      const from = parseFrom(message.from ?? opts.from ?? \"\");\n      if (!from.email) throw new EmailSendError(\"cloudflare\", 0, \"no `from` address configured\");\n      await binding.send({\n        to: message.to,\n        from,\n        subject: message.subject,\n        html: message.html,\n        text: message.text,\n      });\n    },\n  };\n}\n\n/** Cloudflare Email via the REST API (off-Workers). Note the REST payload uses\n *  `address` (not `email`) in the `from` object. */\nexport function cloudflareEmailRest(opts: {\n  accountId: string;\n  apiToken: string;\n  from: string;\n}): EmailAdapter {\n  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${opts.accountId}/email/sending/send`;\n  return {\n    async send(message: EmailMessage) {\n      const from = parseFrom(message.from ?? opts.from);\n      const res = await fetch(endpoint, {\n        method: \"POST\",\n        headers: {\n          authorization: `Bearer ${opts.apiToken}`,\n          \"content-type\": \"application/json\",\n        },\n        body: JSON.stringify({\n          to: message.to,\n          from: { address: from.email, name: from.name },\n          subject: message.subject,\n          html: message.html,\n          text: message.text,\n        }),\n      });\n      if (!res.ok) throw new EmailSendError(\"cloudflare-rest\", res.status, await safeText(res));\n    },\n  };\n}\n\nasync function safeText(res: Response): Promise<string> {\n  try {\n    return (await res.text()).slice(0, 500);\n  } catch {\n    return \"\";\n  }\n}\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/email/src/cloudflare.ts",
+      "content": "import type { EmailAdapter, EmailMessage } from \"@passwordless-auth/core\";\nimport { EmailSendError, parseFrom } from \"./util.js\";\n\n// Cloudflare Email \u2014 two flavors.\n//\n// 1. Workers binding (recommended inside a Worker): no API keys. Requires the\n//    `send_email` binding in wrangler.jsonc and the sending domain onboarded via\n//    `wrangler email sending enable <domain>`.\n// 2. REST API (for Node / homelab / anything off-Workers): Bearer token.\n\ninterface SendEmailBinding {\n  send(message: {\n    to: string;\n    from: { email: string; name?: string };\n    subject: string;\n    html: string;\n    text: string;\n  }): Promise<unknown>;\n}\n\n/** Cloudflare Email via the Workers `send_email` binding. `from` defaults the\n *  sender when a message doesn't carry one. */\nexport function cloudflareEmail(binding: SendEmailBinding, opts: { from?: string } = {}): EmailAdapter {\n  return {\n    async send(message: EmailMessage) {\n      const from = parseFrom(message.from ?? opts.from ?? \"\");\n      if (!from.email) throw new EmailSendError(\"cloudflare\", 0, \"no `from` address configured\");\n      await binding.send({\n        to: message.to,\n        from,\n        subject: message.subject,\n        html: message.html,\n        text: message.text,\n      });\n    },\n  };\n}\n\n/** Cloudflare Email via the REST API (off-Workers). Note the REST payload uses\n *  `address` (not `email`) in the `from` object. */\nexport function cloudflareEmailRest(opts: {\n  accountId: string;\n  apiToken: string;\n  from: string;\n}): EmailAdapter {\n  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${opts.accountId}/email/sending/send`;\n  return {\n    async send(message: EmailMessage) {\n      const from = parseFrom(message.from ?? opts.from);\n      const res = await fetch(endpoint, {\n        method: \"POST\",\n        headers: {\n          authorization: `Bearer ${opts.apiToken}`,\n          \"content-type\": \"application/json\",\n        },\n        body: JSON.stringify({\n          to: message.to,\n          from: { address: from.email, name: from.name },\n          subject: message.subject,\n          html: message.html,\n          text: message.text,\n        }),\n      });\n      if (!res.ok) throw new EmailSendError(\"cloudflare-rest\", res.status, await safeText(res));\n    },\n  };\n}\n\nasync function safeText(res: Response): Promise<string> {\n  try {\n    return (await res.text()).slice(0, 500);\n  } catch {\n    return \"\";\n  }\n}\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_01VDha5geQ8oNxK2XDWBcDnd",
+    "duration_ms": 18
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/email/src/resend.ts",
+      "content": "import type { EmailAdapter, EmailMessage } from \"@passwordless-auth/core\";\nimport { EmailSendError } from \"./util.js\";\n\n// Resend (https://resend.com) via its REST API. Fetch-based, edge-safe.\nexport function resendEmail(opts: { apiKey: string; from: string }): EmailAdapter {\n  return {\n    async send(message: EmailMessage) {\n      const res = await fetch(\"https://api.resend.com/emails\", {\n        method: \"POST\",\n        headers: {\n          authorization: `Bearer ${opts.apiKey}`,\n          \"content-type\": \"application/json\",\n        },\n        body: JSON.stringify({\n          from: message.from ?? opts.from,\n          to: message.to,\n          subject: message.subject,\n          html: message.html,\n          text: message.text,\n        }),\n      });\n      if (!res.ok) {\n        throw new EmailSendError(\"resend\", res.status, (await res.text()).slice(0, 500));\n      }\n    },\n  };\n}\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/email/src/resend.ts",
+      "content": "import type { EmailAdapter, EmailMessage } from \"@passwordless-auth/core\";\nimport { EmailSendError } from \"./util.js\";\n\n// Resend (https://resend.com) via its REST API. Fetch-based, edge-safe.\nexport function resendEmail(opts: { apiKey: string; from: string }): EmailAdapter {\n  return {\n    async send(message: EmailMessage) {\n      const res = await fetch(\"https://api.resend.com/emails\", {\n        method: \"POST\",\n        headers: {\n          authorization: `Bearer ${opts.apiKey}`,\n          \"content-type\": \"application/json\",\n        },\n        body: JSON.stringify({\n          from: message.from ?? opts.from,\n          to: message.to,\n          subject: message.subject,\n          html: message.html,\n          text: message.text,\n        }),\n      });\n      if (!res.ok) {\n        throw new EmailSendError(\"resend\", res.status, (await res.text()).slice(0, 500));\n      }\n    },\n  };\n}\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_01Sv9EsRHNf4QyuF9FHcZeKr",
+    "duration_ms": 3
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/email/src/mailgun.ts",
+      "content": "import type { EmailAdapter, EmailMessage } from \"@passwordless-auth/core\";\nimport { EmailSendError } from \"./util.js\";\n\n// Mailgun via its REST API (form-encoded). `region: \"eu\"` targets api.eu.mailgun.net.\nexport function mailgunEmail(opts: {\n  apiKey: string;\n  domain: string;\n  from: string;\n  region?: \"us\" | \"eu\";\n}): EmailAdapter {\n  const host = opts.region === \"eu\" ? \"api.eu.mailgun.net\" : \"api.mailgun.net\";\n  const endpoint = `https://${host}/v3/${opts.domain}/messages`;\n  return {\n    async send(message: EmailMessage) {\n      const form = new URLSearchParams({\n        from: message.from ?? opts.from,\n        to: message.to,\n        subject: message.subject,\n        html: message.html,\n        text: message.text,\n      });\n      const res = await fetch(endpoint, {\n        method: \"POST\",\n        headers: {\n          // Mailgun uses HTTP Basic auth: username \"api\", password = API key.\n          authorization: `Basic ${btoa(`api:${opts.apiKey}`)}`,\n          \"content-type\": \"application/x-www-form-urlencoded\",\n        },\n        body: form.toString(),\n      });\n      if (!res.ok) throw new EmailSendError(\"mailgun\", res.status, (await res.text()).slice(0, 500));\n    },\n  };\n}\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/email/src/mailgun.ts",
+      "content": "import type { EmailAdapter, EmailMessage } from \"@passwordless-auth/core\";\nimport { EmailSendError } from \"./util.js\";\n\n// Mailgun via its REST API (form-encoded). `region: \"eu\"` targets api.eu.mailgun.net.\nexport function mailgunEmail(opts: {\n  apiKey: string;\n  domain: string;\n  from: string;\n  region?: \"us\" | \"eu\";\n}): EmailAdapter {\n  const host = opts.region === \"eu\" ? \"api.eu.mailgun.net\" : \"api.mailgun.net\";\n  const endpoint = `https://${host}/v3/${opts.domain}/messages`;\n  return {\n    async send(message: EmailMessage) {\n      const form = new URLSearchParams({\n        from: message.from ?? opts.from,\n        to: message.to,\n        subject: message.subject,\n        html: message.html,\n        text: message.text,\n      });\n      const res = await fetch(endpoint, {\n        method: \"POST\",\n        headers: {\n          // Mailgun uses HTTP Basic auth: username \"api\", password = API key.\n          authorization: `Basic ${btoa(`api:${opts.apiKey}`)}`,\n          \"content-type\": \"application/x-www-form-urlencoded\",\n        },\n        body: form.toString(),\n      });\n      if (!res.ok) throw new EmailSendError(\"mailgun\", res.status, (await res.text()).slice(0, 500));\n    },\n  };\n}\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_01ADBGV5wat3GKaeGDEpXoV1",
+    "duration_ms": 4
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/email/src/index.ts",
+      "content": "// Email adapters, in the user's stated priority order:\n// Cloudflare Email (default) -> Resend -> Mailgun.\n// SMTP (nodemailer, Node-only) is intentionally deferred to its own package so\n// it never gets pulled into an edge bundle.\n\nexport { cloudflareEmail, cloudflareEmailRest } from \"./cloudflare.js\";\nexport { resendEmail } from \"./resend.js\";\nexport { mailgunEmail } from \"./mailgun.js\";\nexport { EmailSendError, parseFrom } from \"./util.js\";\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/email/src/index.ts",
+      "content": "// Email adapters, in the user's stated priority order:\n// Cloudflare Email (default) -> Resend -> Mailgun.\n// SMTP (nodemailer, Node-only) is intentionally deferred to its own package so\n// it never gets pulled into an edge bundle.\n\nexport { cloudflareEmail, cloudflareEmailRest } from \"./cloudflare.js\";\nexport { resendEmail } from \"./resend.js\";\nexport { mailgunEmail } from \"./mailgun.js\";\nexport { EmailSendError, parseFrom } from \"./util.js\";\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_01C5zvZPndwcKxwd7UHJWuTj",
+    "duration_ms": 5
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "cd /Users/jbwashington/Developer/projects/passwordless-auth && bun install 2>&1 | tail -6 && echo \"=== build core ===\" && cd packages/core && bunx tsup 2>&1 | tail -3",
+      "description": "Install workspaces and rebuild core"
+    },
+    "tool_response": {
+      "stdout": "bun install v1.3.14 (0d9b296a)\nResolving dependencies\nResolved, downloaded and extracted [5]\nSaved lockfile\n\nChecked 81 installs across 129 packages (no changes) [426.00ms]\n=== build core ===\nDTS dist/index.d.ts          3.67 KB\nDTS dist/testing.d.ts        2.44 KB\nDTS dist/types-B_GoTnTv.d.ts 6.88 KB",
+      "stderr": "",
+      "interrupted": false,
+      "isImage": false,
+      "noOutputExpected": false
+    },
+    "tool_use_id": "toolu_012DKd2hvKcJYbx1MeKrjKwQ",
+    "duration_ms": 1512
+  }
+]

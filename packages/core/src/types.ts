@@ -1,0 +1,233 @@
+// Public type surface for @passwordless-auth/core.
+//
+// These interfaces ARE the product's stable contract. Consumers (React adapter,
+// gateway, framework glue, host apps like Archeon) depend only on these — never
+// on @simplewebauthn or otpauth directly. That boundary is what keeps the
+// underlying engine swappable and keeps us sovereign: we can replace any
+// dependency without breaking a single consumer.
+
+// ---- Domain entities -------------------------------------------------------
+
+export interface User {
+  id: string;
+  email: string;
+  emailVerified: boolean;
+  displayName?: string | null;
+  /** Whether the user has completed TOTP enrollment (authenticator-app 2FA). */
+  totpEnabled: boolean;
+  createdAt: number; // unix ms
+}
+
+/** A registered WebAuthn credential (passkey). */
+export interface Credential {
+  /** base64url credential ID — the primary key. */
+  id: string;
+  userId: string;
+  /** base64url-encoded COSE public key. */
+  publicKey: string;
+  /** Signature counter for clone detection. */
+  counter: number;
+  transports?: string[];
+  deviceName?: string | null;
+  createdAt: number;
+  lastUsedAt?: number | null;
+}
+
+export interface Session {
+  /** Opaque, unguessable session id (also the lookup key). Stored hashed. */
+  id: string;
+  userId: string;
+  expiresAt: number; // unix ms
+  createdAt: number;
+  /** True once any required second factor has been satisfied this session. */
+  mfaSatisfied: boolean;
+  ip?: string | null;
+  userAgent?: string | null;
+}
+
+/** Short-lived challenge/verification record: magic-link tokens, email OTPs,
+ *  and in-flight WebAuthn ceremony challenges all use this table. */
+export interface Verification {
+  id: string;
+  /** email for magic-link/OTP; user id or session-bound id for WebAuthn. */
+  identifier: string;
+  type: VerificationType;
+  /** SHA-256 hash of the secret (link token / OTP / challenge). Never store raw. */
+  hash: string;
+  expiresAt: number;
+  attempts: number;
+  createdAt: number;
+  /** Optional JSON blob (e.g. pending WebAuthn ceremony options). */
+  data?: string | null;
+}
+
+export type VerificationType =
+  | "magic_link"
+  | "email_otp"
+  | "webauthn_registration"
+  | "webauthn_authentication";
+
+/** TOTP enrollment secret + recovery codes for a user. */
+export interface TotpSecret {
+  userId: string;
+  /** base32 secret (as consumed by authenticator apps). */
+  secret: string;
+  verified: boolean;
+  /** SHA-256 hashes of single-use recovery codes. */
+  recoveryCodes: string[];
+  createdAt: number;
+}
+
+// ---- Storage adapter -------------------------------------------------------
+
+/** The single interface every storage backend implements (D1, SQLite,
+ *  Postgres, KV, in-memory). All methods are async and side-effecting. */
+export interface StorageAdapter {
+  // users
+  createUser(user: Omit<User, "createdAt"> & { createdAt?: number }): Promise<User>;
+  getUserById(id: string): Promise<User | null>;
+  getUserByEmail(email: string): Promise<User | null>;
+  updateUser(id: string, patch: Partial<Omit<User, "id">>): Promise<User>;
+
+  // credentials (passkeys)
+  createCredential(cred: Credential): Promise<Credential>;
+  getCredentialById(id: string): Promise<Credential | null>;
+  getCredentialsByUserId(userId: string): Promise<Credential[]>;
+  updateCredentialCounter(id: string, counter: number, lastUsedAt: number): Promise<void>;
+  deleteCredential(id: string): Promise<void>;
+
+  // sessions
+  createSession(session: Session): Promise<Session>;
+  getSession(id: string): Promise<Session | null>;
+  updateSession(id: string, patch: Partial<Omit<Session, "id">>): Promise<void>;
+  deleteSession(id: string): Promise<void>;
+  deleteUserSessions(userId: string): Promise<void>;
+
+  // verifications (magic link / otp / webauthn challenges)
+  createVerification(v: Verification): Promise<Verification>;
+  getVerification(id: string): Promise<Verification | null>;
+  incrementVerificationAttempts(id: string): Promise<number>;
+  deleteVerification(id: string): Promise<void>;
+
+  // totp
+  setTotp(secret: TotpSecret): Promise<void>;
+  getTotp(userId: string): Promise<TotpSecret | null>;
+  deleteTotp(userId: string): Promise<void>;
+
+  // rate limiting — atomic-ish counter with a TTL window
+  rateLimitHit(key: string, windowMs: number): Promise<{ count: number; resetAt: number }>;
+}
+
+// ---- Email adapter ---------------------------------------------------------
+
+export interface EmailMessage {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  /** Sender identity, e.g. "Example <auth@example.com>" or "auth@example.com".
+   *  Set by core from config.magicLink.from; adapters may fall back to their
+   *  own default when absent. */
+  from?: string;
+}
+
+/** Every email backend (Cloudflare Email, Resend, SMTP, Mailgun) implements this. */
+export interface EmailAdapter {
+  send(message: EmailMessage): Promise<void>;
+}
+
+// ---- Configuration ---------------------------------------------------------
+
+export interface CookieOptions {
+  name?: string;
+  /** Override the auto-derived cookie domain (e.g. ".example.com" for SSO). */
+  domain?: string;
+  sameSite?: "Lax" | "Strict" | "None";
+  secure?: boolean;
+  path?: string;
+}
+
+export interface AuthConfig {
+  storage: StorageAdapter;
+  email: EmailAdapter;
+
+  /** Signing secret for cookies/tokens. 32+ random bytes, from an env secret. */
+  secret: string;
+
+  /** WebAuthn Relying Party ID — the registrable domain, e.g. "example.com".
+   *  Must be the site's domain or a parent of it (no scheme, no port). */
+  rpID: string;
+  /** Human-readable RP name shown in the passkey prompt. */
+  rpName: string;
+  /** Allowed origin(s) for WebAuthn + magic-link links, e.g.
+   *  "https://example.com". First entry is used to build links. */
+  origin: string | string[];
+
+  /** Base path the router owns. Default "/api/auth". */
+  basePath?: string;
+
+  cookie?: CookieOptions;
+
+  session?: {
+    /** Session lifetime in ms. Default 7 days. */
+    ttlMs?: number;
+  };
+
+  magicLink?: {
+    /** Magic-link token lifetime in ms. Default 15 min. */
+    ttlMs?: number;
+    /** From address for auth emails. */
+    from: string;
+  };
+
+  otp?: {
+    /** Email OTP (the link's 2FA step) lifetime in ms. Default 10 min. */
+    ttlMs?: number;
+    /** Number of digits. Default 6. */
+    digits?: number;
+    /** Max verification attempts before the OTP is burned. Default 5. */
+    maxAttempts?: number;
+  };
+
+  /** Require a second factor after magic-link login. When "otp", an email code
+   *  is sent as the 2FA step (your original spec). When "totp", an authenticator
+   *  code is required if enrolled. "off" disables 2FA. Default "otp". */
+  secondFactor?: "otp" | "totp" | "off";
+
+  rateLimit?: {
+    /** Max auth attempts per identifier per window. Default 5. */
+    max?: number;
+    /** Window in ms. Default 15 min. */
+    windowMs?: number;
+  };
+
+  /** Optional allowlist — if set, only these emails/"@domain" entries may
+   *  authenticate (mirrors Archeon's private-UAT gate). Empty/undefined = open. */
+  allowedEmails?: string[];
+
+  /** Called after a brand-new user is created (first successful auth). */
+  onSignUp?: (user: User) => void | Promise<void>;
+}
+
+// ---- Result / error types --------------------------------------------------
+
+export class AuthError extends Error {
+  constructor(
+    public code: AuthErrorCode,
+    message: string,
+    public status: number = 400,
+  ) {
+    super(message);
+    this.name = "AuthError";
+  }
+}
+
+export type AuthErrorCode =
+  | "rate_limited"
+  | "invalid_token"
+  | "expired"
+  | "not_allowed"
+  | "not_found"
+  | "mfa_required"
+  | "bad_request"
+  | "misconfigured";

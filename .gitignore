@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env
+.env.local
+.dev.vars
+.wrangler/
+coverage/
+.DS_Store
+bun.lock

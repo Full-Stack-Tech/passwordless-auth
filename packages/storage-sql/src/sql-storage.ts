@@ -1,0 +1,214 @@
+import type {
+  Credential,
+  Session,
+  StorageAdapter,
+  TotpSecret,
+  User,
+  Verification,
+} from "@passwordless-auth/core";
+import type { SqlDriver } from "./drivers.js";
+import { SCHEMA } from "./schema.js";
+
+// StorageAdapter over any SqlDriver. Row<->entity mapping lives here so the
+// booleans/JSON encoding is in exactly one place.
+
+export interface SqlStorage extends StorageAdapter {
+  /** Create tables if absent. Call once at startup (or via a migration step). */
+  migrate(): Promise<void>;
+}
+
+export function createSqlStorage(driver: SqlDriver): SqlStorage {
+  const b = (v: boolean) => (v ? 1 : 0);
+
+  const toUser = (r: any): User => ({
+    id: r.id,
+    email: r.email,
+    emailVerified: !!r.email_verified,
+    displayName: r.display_name ?? null,
+    totpEnabled: !!r.totp_enabled,
+    createdAt: r.created_at,
+  });
+  const toCredential = (r: any): Credential => ({
+    id: r.id,
+    userId: r.user_id,
+    publicKey: r.public_key,
+    counter: r.counter,
+    transports: r.transports ? JSON.parse(r.transports) : undefined,
+    deviceName: r.device_name ?? null,
+    createdAt: r.created_at,
+    lastUsedAt: r.last_used_at ?? null,
+  });
+  const toSession = (r: any): Session => ({
+    id: r.id,
+    userId: r.user_id,
+    expiresAt: r.expires_at,
+    createdAt: r.created_at,
+    mfaSatisfied: !!r.mfa_satisfied,
+    ip: r.ip ?? null,
+    userAgent: r.user_agent ?? null,
+  });
+  const toVerification = (r: any): Verification => ({
+    id: r.id,
+    identifier: r.identifier,
+    type: r.type,
+    hash: r.hash,
+    expiresAt: r.expires_at,
+    attempts: r.attempts,
+    createdAt: r.created_at,
+    data: r.data ?? null,
+  });
+  const toTotp = (r: any): TotpSecret => ({
+    userId: r.user_id,
+    secret: r.secret,
+    verified: !!r.verified,
+    recoveryCodes: JSON.parse(r.recovery_codes),
+    createdAt: r.created_at,
+  });
+
+  return {
+    async migrate() {
+      await driver.exec(SCHEMA);
+    },
+
+    // users
+    async createUser(u) {
+      const createdAt = u.createdAt ?? Date.now();
+      await driver.run(
+        `INSERT INTO pa_users (id, email, email_verified, display_name, totp_enabled, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [u.id, u.email.toLowerCase(), b(u.emailVerified), u.displayName ?? null, b(u.totpEnabled), createdAt],
+      );
+      return { ...u, email: u.email.toLowerCase(), displayName: u.displayName ?? null, createdAt };
+    },
+    async getUserById(id) {
+      const r = await driver.get(`SELECT * FROM pa_users WHERE id = ?`, [id]);
+      return r ? toUser(r) : null;
+    },
+    async getUserByEmail(email) {
+      const r = await driver.get(`SELECT * FROM pa_users WHERE email = ?`, [email.toLowerCase()]);
+      return r ? toUser(r) : null;
+    },
+    async updateUser(id, patch) {
+      const sets: string[] = [];
+      const vals: unknown[] = [];
+      if (patch.email !== undefined) (sets.push("email = ?"), vals.push(patch.email.toLowerCase()));
+      if (patch.emailVerified !== undefined) (sets.push("email_verified = ?"), vals.push(b(patch.emailVerified)));
+      if (patch.displayName !== undefined) (sets.push("display_name = ?"), vals.push(patch.displayName ?? null));
+      if (patch.totpEnabled !== undefined) (sets.push("totp_enabled = ?"), vals.push(b(patch.totpEnabled)));
+      if (sets.length) await driver.run(`UPDATE pa_users SET ${sets.join(", ")} WHERE id = ?`, [...vals, id]);
+      const r = await driver.get(`SELECT * FROM pa_users WHERE id = ?`, [id]);
+      if (!r) throw new Error("user not found after update");
+      return toUser(r);
+    },
+
+    // credentials
+    async createCredential(c) {
+      await driver.run(
+        `INSERT INTO pa_credentials (id, user_id, public_key, counter, transports, device_name, created_at, last_used_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [c.id, c.userId, c.publicKey, c.counter, c.transports ? JSON.stringify(c.transports) : null, c.deviceName ?? null, c.createdAt, c.lastUsedAt ?? null],
+      );
+      return c;
+    },
+    async getCredentialById(id) {
+      const r = await driver.get(`SELECT * FROM pa_credentials WHERE id = ?`, [id]);
+      return r ? toCredential(r) : null;
+    },
+    async getCredentialsByUserId(userId) {
+      const rows = await driver.all(`SELECT * FROM pa_credentials WHERE user_id = ?`, [userId]);
+      return rows.map(toCredential);
+    },
+    async updateCredentialCounter(id, counter, lastUsedAt) {
+      await driver.run(`UPDATE pa_credentials SET counter = ?, last_used_at = ? WHERE id = ?`, [counter, lastUsedAt, id]);
+    },
+    async deleteCredential(id) {
+      await driver.run(`DELETE FROM pa_credentials WHERE id = ?`, [id]);
+    },
+
+    // sessions
+    async createSession(s) {
+      await driver.run(
+        `INSERT INTO pa_sessions (id, user_id, expires_at, created_at, mfa_satisfied, ip, user_agent)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [s.id, s.userId, s.expiresAt, s.createdAt, b(s.mfaSatisfied), s.ip ?? null, s.userAgent ?? null],
+      );
+      return s;
+    },
+    async getSession(id) {
+      const r = await driver.get(`SELECT * FROM pa_sessions WHERE id = ?`, [id]);
+      return r ? toSession(r) : null;
+    },
+    async updateSession(id, patch) {
+      const sets: string[] = [];
+      const vals: unknown[] = [];
+      if (patch.mfaSatisfied !== undefined) (sets.push("mfa_satisfied = ?"), vals.push(b(patch.mfaSatisfied)));
+      if (patch.expiresAt !== undefined) (sets.push("expires_at = ?"), vals.push(patch.expiresAt));
+      if (sets.length) await driver.run(`UPDATE pa_sessions SET ${sets.join(", ")} WHERE id = ?`, [...vals, id]);
+    },
+    async deleteSession(id) {
+      await driver.run(`DELETE FROM pa_sessions WHERE id = ?`, [id]);
+    },
+    async deleteUserSessions(userId) {
+      await driver.run(`DELETE FROM pa_sessions WHERE user_id = ?`, [userId]);
+    },
+
+    // verifications
+    async createVerification(v) {
+      await driver.run(
+        `INSERT INTO pa_verifications (id, identifier, type, hash, expires_at, attempts, created_at, data)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [v.id, v.identifier, v.type, v.hash, v.expiresAt, v.attempts, v.createdAt, v.data ?? null],
+      );
+      return v;
+    },
+    async getVerification(id) {
+      const r = await driver.get(`SELECT * FROM pa_verifications WHERE id = ?`, [id]);
+      return r ? toVerification(r) : null;
+    },
+    async incrementVerificationAttempts(id) {
+      await driver.run(`UPDATE pa_verifications SET attempts = attempts + 1 WHERE id = ?`, [id]);
+      const r = await driver.get<{ attempts: number }>(`SELECT attempts FROM pa_verifications WHERE id = ?`, [id]);
+      return r?.attempts ?? Infinity;
+    },
+    async deleteVerification(id) {
+      await driver.run(`DELETE FROM pa_verifications WHERE id = ?`, [id]);
+    },
+
+    // totp
+    async setTotp(s) {
+      await driver.run(
+        `INSERT INTO pa_totp (user_id, secret, verified, recovery_codes, created_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(user_id) DO UPDATE SET secret = excluded.secret, verified = excluded.verified, recovery_codes = excluded.recovery_codes`,
+        [s.userId, s.secret, b(s.verified), JSON.stringify(s.recoveryCodes), s.createdAt],
+      );
+    },
+    async getTotp(userId) {
+      const r = await driver.get(`SELECT * FROM pa_totp WHERE user_id = ?`, [userId]);
+      return r ? toTotp(r) : null;
+    },
+    async deleteTotp(userId) {
+      await driver.run(`DELETE FROM pa_totp WHERE user_id = ?`, [userId]);
+    },
+
+    // rate limiting — read-then-write (adequate for auth throttling)
+    async rateLimitHit(key, windowMs) {
+      const now = Date.now();
+      const cur = await driver.get<{ count: number; reset_at: number }>(
+        `SELECT count, reset_at FROM pa_rate_limits WHERE key = ?`,
+        [key],
+      );
+      if (!cur || cur.reset_at < now) {
+        const resetAt = now + windowMs;
+        await driver.run(
+          `INSERT INTO pa_rate_limits (key, count, reset_at) VALUES (?, 1, ?)
+           ON CONFLICT(key) DO UPDATE SET count = 1, reset_at = excluded.reset_at`,
+          [key, resetAt],
+        );
+        return { count: 1, resetAt };
+      }
+      await driver.run(`UPDATE pa_rate_limits SET count = count + 1 WHERE key = ?`, [key]);
+      return { count: cur.count + 1, resetAt: cur.reset_at };
+    },
+  };
+}

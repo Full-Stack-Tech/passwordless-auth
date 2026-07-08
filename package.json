@@ -1,0 +1,21 @@
+{
+  "name": "passwordless-auth",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Sovereign, passwordless authentication you own — passkeys + magic links with email 2FA. Runs on Node, Bun, Deno, and Cloudflare Workers.",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "bun run --filter '*' build",
+    "typecheck": "bun run --filter '*' typecheck",
+    "test": "bun test",
+    "clean": "rm -rf packages/*/dist packages/*/*/dist"
+  },
+  "devDependencies": {
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2"
+  }
+}
