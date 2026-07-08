@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Passwordless Auth — Example</title>
+    <style>
+      body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; display: flex; min-height: 100vh; align-items: center; justify-content: center; margin: 0; }
+      .card { background: #fff; color: #0f172a; width: 360px; border-radius: 16px; padding: 28px; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      p.sub { color: #64748b; font-size: 13px; margin: 0 0 18px; }
+      input { width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 15px; box-sizing: border-box; margin: 6px 0; }
+      button { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid transparent; font-size: 15px; font-weight: 600; cursor: pointer; margin: 6px 0; }
+      .primary { background: #0f172a; color: #fff; }
+      .ghost { background: #fff; color: #0f172a; border: 1px solid #e2e8f0; }
+      .or { text-align: center; color: #94a3b8; font-size: 12px; text-transform: uppercase; margin: 10px 0; }
+      #status { font-size: 13px; min-height: 18px; margin-top: 10px; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>Passwordless Example</h1>
+      <p class="sub">Passkeys + magic link with email 2FA — sovereign auth you own.</p>
+
+      <div id="signedOut">
+        <button id="passkeyBtn" class="primary">🔑 Sign in with a passkey</button>
+        <div class="or">or</div>
+        <input id="email" type="email" placeholder="you@example.com" autocomplete="email webauthn" />
+        <button id="linkBtn" class="ghost">Email me a sign-in link</button>
+        <div id="otpRow" style="display:none">
+          <input id="otp" inputmode="numeric" placeholder="6-digit code" autocomplete="one-time-code" />
+          <button id="otpBtn" class="primary">Verify code</button>
+        </div>
+      </div>
+
+      <div id="signedIn" style="display:none">
+        <p>Signed in as <b id="who"></b></p>
+        <button id="addPasskeyBtn" class="primary">➕ Add a passkey to this account</button>
+        <button id="logoutBtn" class="ghost">Sign out</button>
+      </div>
+
+      <div id="status"></div>
+    </div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

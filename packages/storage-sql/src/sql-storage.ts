@@ -7,7 +7,7 @@ import type {
   Verification,
 } from "@passwordless-auth/core";
 import type { SqlDriver } from "./drivers.js";
-import { SCHEMA } from "./schema.js";
+import { SCHEMA_STATEMENTS } from "./schema.js";
 
 // StorageAdapter over any SqlDriver. Row<->entity mapping lives here so the
 // booleans/JSON encoding is in exactly one place.
@@ -67,7 +67,10 @@ export function createSqlStorage(driver: SqlDriver): SqlStorage {
 
   return {
     async migrate() {
-      await driver.exec(SCHEMA);
+      // Run one statement at a time: D1's exec() treats each newline as a
+      // statement boundary and rejects multi-line CREATE TABLEs, whereas a
+      // prepared single statement is fine on both D1 and SQLite.
+      for (const stmt of SCHEMA_STATEMENTS) await driver.run(stmt);
     },
 
     // users

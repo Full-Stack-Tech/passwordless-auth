@@ -23,5 +23,30 @@
     },
     "tool_use_id": "toolu_01EVTyAxrmC8e59WgrF9AfxW",
     "duration_ms": 1948
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/react",
+    "prompt_id": "5c74cae1-54a4-4ca0-a5be-b6825f550232",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "cd /Users/jbwashington/Developer/projects/passwordless-auth\nbun install >/dev/null 2>&1\ncd packages/react && bunx tsup >/dev/null 2>&1 && echo \"react rebuilt with ./client\"\nls dist/",
+      "description": "Reinstall and rebuild react package with client entry"
+    },
+    "tool_response": {
+      "stdout": "react rebuilt with ./client\nchunk-7PUJRU6Q.js\nclient.d.ts\nclient.js\nindex.d.ts\nindex.js",
+      "stderr": "",
+      "interrupted": false,
+      "isImage": false,
+      "noOutputExpected": false
+    },
+    "tool_use_id": "toolu_01PBd6p8HZ1fXgYc4dwNEsT9",
+    "duration_ms": 1076
   }
 ]

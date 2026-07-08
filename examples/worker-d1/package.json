@@ -1,0 +1,21 @@
+{
+  "name": "example-worker-d1",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "build:client": "bun build src/app.ts --outfile public/app.js --target browser --minify",
+    "dev": "bun run build:client && wrangler dev",
+    "deploy": "bun run build:client && wrangler deploy"
+  },
+  "dependencies": {
+    "@passwordless-auth/core": "workspace:*",
+    "@passwordless-auth/email": "workspace:*",
+    "@passwordless-auth/react": "workspace:*",
+    "@passwordless-auth/storage-sql": "workspace:*",
+    "@simplewebauthn/browser": "^13.1.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
