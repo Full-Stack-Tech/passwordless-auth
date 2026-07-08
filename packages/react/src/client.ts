@@ -15,6 +15,9 @@ export interface PublicUser {
   email: string;
   displayName: string | null;
   totpEnabled: boolean;
+  /** True once the account has at least one passkey (phishing-resistant). Only
+   *  present on the /session response; use it to nudge magic-link-only users. */
+  hasPasskey?: boolean;
 }
 
 export type SessionState =

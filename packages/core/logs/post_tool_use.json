@@ -1104,5 +1104,201 @@
     },
     "tool_use_id": "toolu_012DKd2hvKcJYbx1MeKrjKwQ",
     "duration_ms": 1512
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "ad601b6f-c466-4039-b0de-a60cee1dac6e",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "cd /Users/jbwashington/Developer/projects/passwordless-auth/packages/core && bun test 2>&1 | tail -4",
+      "description": "Run core tests with hasPasskey assertion"
+    },
+    "tool_response": {
+      "stdout": " 4 pass\n 0 fail\n 14 expect() calls\nRan 4 tests across 1 file. [115.00ms]",
+      "stderr": "",
+      "interrupted": false,
+      "isImage": false,
+      "noOutputExpected": false
+    },
+    "tool_use_id": "toolu_01Ei4escpRNUjymULL1ytdYK",
+    "duration_ms": 139
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "ad601b6f-c466-4039-b0de-a60cee1dac6e",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/SECURITY.md",
+      "content": "# Security Policy\n\nLIGMA is authentication software \u2014 bugs here can put real people at risk,\nincluding the least technical among us. We take reports seriously and act fast.\n\n## Reporting a vulnerability\n\n**Please do not open a public issue for security vulnerabilities.**\n\nInstead, either:\n\n- Use GitHub's **[Private Vulnerability Reporting](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability)**\n  on this repository (Security \u2192 Report a vulnerability), or\n- Email **questions@titansecuretech.com** with `LIGMA SECURITY` in the subject.\n\nInclude: affected package(s) and version, a description, reproduction steps or a\nproof of concept, and the impact you foresee. Encrypted mail welcome \u2014 ask for a\nkey if you need one.\n\n### What to expect\n\n| Stage | Target |\n| --- | --- |\n| Acknowledgement of your report | within 72 hours |\n| Initial assessment + severity | within 7 days |\n| Fix or mitigation plan | communicated as soon as it's understood |\n| Coordinated disclosure | after a fix ships, credit to you unless you prefer otherwise |\n\nWe support **coordinated disclosure** and will not pursue legal action against\ngood-faith research that respects users' privacy, avoids data destruction, and\ndoes not degrade service for others.\n\n## Scope\n\nIn scope: the `@ligma/*` packages in this repository (core, storage, email,\nreact, gateway, cli) and the example apps as they demonstrate integration.\n\nOut of scope: vulnerabilities in third-party dependencies (report those upstream;\ntell us too if we should pin/patch), and misconfigurations in someone else's\ndeployment that aren't caused by an insecure default here.\n\n## Supported versions\n\nUntil 1.0, security fixes land on the latest `0.x` release line. Pin exact\nversions in production and watch releases.\n\n## Design stance\n\nWe treat **phishing resistance** as a first-class property, not an afterthought \u2014\nsee the \"Security model\" section of the [README](README.md). Passkeys (WebAuthn)\nare the strong, phishing-resistant factor; magic links and email codes are\nconvenience factors that are relay-phishable. Reports that improve the strong\npath, or that help move users onto it, are especially welcome.\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/SECURITY.md",
+      "content": "# Security Policy\n\nLIGMA is authentication software \u2014 bugs here can put real people at risk,\nincluding the least technical among us. We take reports seriously and act fast.\n\n## Reporting a vulnerability\n\n**Please do not open a public issue for security vulnerabilities.**\n\nInstead, either:\n\n- Use GitHub's **[Private Vulnerability Reporting](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability)**\n  on this repository (Security \u2192 Report a vulnerability), or\n- Email **questions@titansecuretech.com** with `LIGMA SECURITY` in the subject.\n\nInclude: affected package(s) and version, a description, reproduction steps or a\nproof of concept, and the impact you foresee. Encrypted mail welcome \u2014 ask for a\nkey if you need one.\n\n### What to expect\n\n| Stage | Target |\n| --- | --- |\n| Acknowledgement of your report | within 72 hours |\n| Initial assessment + severity | within 7 days |\n| Fix or mitigation plan | communicated as soon as it's understood |\n| Coordinated disclosure | after a fix ships, credit to you unless you prefer otherwise |\n\nWe support **coordinated disclosure** and will not pursue legal action against\ngood-faith research that respects users' privacy, avoids data destruction, and\ndoes not degrade service for others.\n\n## Scope\n\nIn scope: the `@ligma/*` packages in this repository (core, storage, email,\nreact, gateway, cli) and the example apps as they demonstrate integration.\n\nOut of scope: vulnerabilities in third-party dependencies (report those upstream;\ntell us too if we should pin/patch), and misconfigurations in someone else's\ndeployment that aren't caused by an insecure default here.\n\n## Supported versions\n\nUntil 1.0, security fixes land on the latest `0.x` release line. Pin exact\nversions in production and watch releases.\n\n## Design stance\n\nWe treat **phishing resistance** as a first-class property, not an afterthought \u2014\nsee the \"Security model\" section of the [README](README.md). Passkeys (WebAuthn)\nare the strong, phishing-resistant factor; magic links and email codes are\nconvenience factors that are relay-phishable. Reports that improve the strong\npath, or that help move users onto it, are especially welcome.\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_01LvLfUW7bF3XkEk8TxHQh6t",
+    "duration_ms": 10
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "ad601b6f-c466-4039-b0de-a60cee1dac6e",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/README.md",
+      "old_string": "- \ud83c\udf10 Optional **forward-auth gateway** for Caddy / nginx / Traefik \u2014 protect any\n  self-hosted service with zero per-service code\n\n## Packages",
+      "new_string": "- \ud83c\udf10 Optional **forward-auth gateway** for Caddy / nginx / Traefik \u2014 protect any\n  self-hosted service with zero per-service code\n\n## Security model \u2014 phishing resistance\n\nNot all \"passwordless\" is equal, and pretending otherwise gets people hurt. LIGMA\nis explicit about which factor actually protects you:\n\n| Factor | Phishing-resistant? | Why |\n| --- | --- | --- |\n| \ud83d\udd11 **Passkey (WebAuthn)** | \u2705 **Yes** | The credential is bound to your site's origin and signed in hardware. A fake look-alike site **cannot** relay it \u2014 the browser refuses. There is no secret a human can be tricked into typing. |\n| \u2709\ufe0f **Magic link** | \u26a0\ufe0f Convenience | Kills password reuse, but a convincing site can proxy the link. Relay-phishable. |\n| \ud83d\udd22 **Email OTP (2FA)** | \u26a0\ufe0f Convenience | Same: a phishing page can ask a victim to paste the code. |\n| \ud83d\udcf1 **TOTP (authenticator)** | \u26a0\ufe0f Convenience | Stronger than SMS, still relay-phishable. |\n\n**How LIGMA lives this, not just documents it:**\n\n- The login UI is **passkey-first** \u2014 the passkey button leads; email is the fallback.\n- After someone bootstraps via a magic link, `<PasskeyNudge>` (or the\n  `hasPasskey` flag on `/session`) prompts them, once, to **graduate onto a\n  passkey** \u2014 the single biggest protection for less-technical users.\n- Treat email as the **bootstrap / recovery** path and passkeys as the **factor**.\n  A passkey with user verification is a strong single factor, so passkey logins\n  skip the extra email code entirely.\n\nIf you're protecting people who are vulnerable to phishing, get them onto a\npasskey. Everything above nudges in that direction on purpose. See\n[`SECURITY.md`](SECURITY.md) to report issues.\n\n## Packages",
+      "replace_all": false
+    },
+    "tool_response": {
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/README.md",
+      "oldString": "- \ud83c\udf10 Optional **forward-auth gateway** for Caddy / nginx / Traefik \u2014 protect any\n  self-hosted service with zero per-service code\n\n## Packages",
+      "newString": "- \ud83c\udf10 Optional **forward-auth gateway** for Caddy / nginx / Traefik \u2014 protect any\n  self-hosted service with zero per-service code\n\n## Security model \u2014 phishing resistance\n\nNot all \"passwordless\" is equal, and pretending otherwise gets people hurt. LIGMA\nis explicit about which factor actually protects you:\n\n| Factor | Phishing-resistant? | Why |\n| --- | --- | --- |\n| \ud83d\udd11 **Passkey (WebAuthn)** | \u2705 **Yes** | The credential is bound to your site's origin and signed in hardware. A fake look-alike site **cannot** relay it \u2014 the browser refuses. There is no secret a human can be tricked into typing. |\n| \u2709\ufe0f **Magic link** | \u26a0\ufe0f Convenience | Kills password reuse, but a convincing site can proxy the link. Relay-phishable. |\n| \ud83d\udd22 **Email OTP (2FA)** | \u26a0\ufe0f Convenience | Same: a phishing page can ask a victim to paste the code. |\n| \ud83d\udcf1 **TOTP (authenticator)** | \u26a0\ufe0f Convenience | Stronger than SMS, still relay-phishable. |\n\n**How LIGMA lives this, not just documents it:**\n\n- The login UI is **passkey-first** \u2014 the passkey button leads; email is the fallback.\n- After someone bootstraps via a magic link, `<PasskeyNudge>` (or the\n  `hasPasskey` flag on `/session`) prompts them, once, to **graduate onto a\n  passkey** \u2014 the single biggest protection for less-technical users.\n- Treat email as the **bootstrap / recovery** path and passkeys as the **factor**.\n  A passkey with user verification is a strong single factor, so passkey logins\n  skip the extra email code entirely.\n\nIf you're protecting people who are vulnerable to phishing, get them onto a\npasskey. Everything above nudges in that direction on purpose. See\n[`SECURITY.md`](SECURITY.md) to report issues.\n\n## Packages",
+      "originalFile": "# LIGMA\n\n### Login Identity Gateway with Magic-link Authentication\n\n**Sovereign, passwordless authentication you own.** Passkeys + magic links with\nemail 2FA, and nothing you don't control. Drop it into any React, Astro,\nNext/OpenNext app \u2014 or run it as a forward-auth gateway in front of your\nself-hosted services. Runs on Node, Bun, Deno, and Cloudflare Workers.\n\n> Auth you *own* \u2014 no hosted provider, no per-MAU pricing, and **no platform\n> owner in your dependency tree.**\n\n## Why it exists\n\nEvery internal tool and SaaS needs the same thing: let real people in, securely,\nwithout passwords. The usual answers are a hosted service you rent (Auth0, Clerk),\nor a library a competitor just acquired. This is neither \u2014 it's a small, auditable\ncore you drop in and keep.\n\n## Sovereign by design\n\nThe entire auth surface hides behind one stable API (`createAuth()`), so the\nengine underneath is swappable. The dependency budget is deliberately tiny:\n\n| Concern | What we use | Governance |\n| --- | --- | --- |\n| Passkeys / WebAuthn | [`@simplewebauthn/server`](https://simplewebauthn.dev) | community, MIT \u2014 the one thing you should never hand-roll |\n| TOTP (optional 2FA) | [`otpauth`](https://github.com/hectorm/otpauth) | zero-dependency, edge-first |\n| Sessions, magic links, OTP, HMAC | **WebCrypto** | no dependency at all |\n\nNo password hashing, no OAuth-app dance required, no owner who can change the terms.\n\n## Features\n\n- \ud83d\udd11 **Passkeys** (discoverable/usernameless WebAuthn) \u2014 the primary factor\n- \u2709\ufe0f **Magic links** with a **one-time email code (2FA)** on link access\n- \ud83d\udcf1 Optional **TOTP** authenticator 2FA + recovery codes\n- \ud83c\udf6a Opaque, **revocable** server-side sessions (not stateless JWTs)\n- \ud83d\udee1\ufe0f Rate limiting, single-use attempt-capped codes, constant-time compares,\n  no account enumeration, email allowlist gate\n- \ud83d\udd0c Pluggable **storage** (D1 \u00b7 SQLite \u00b7 Postgres \u00b7 KV) and **email**\n  (Cloudflare Email \u00b7 Resend \u00b7 SMTP \u00b7 Mailgun)\n- \ud83c\udf10 Optional **forward-auth gateway** for Caddy / nginx / Traefik \u2014 protect any\n  self-hosted service with zero per-service code\n\n## Packages\n\n| Package | Status | Purpose |\n| --- | --- | --- |\n| `@ligma/core` | \u2705 built | Runtime-agnostic engine + Fetch handler |\n| `@ligma/storage-sql` | \u2705 built | D1 \u00b7 `node:sqlite` \u00b7 `bun:sqlite` \u00b7 **Postgres** drivers |\n| `@ligma/email` | \u2705 built | Cloudflare Email \u00b7 Resend \u00b7 Mailgun |\n| `@ligma/email-smtp` | \u2705 built | SMTP (nodemailer), Node-only |\n| `@ligma/react` | \u2705 built | `<AuthGate>` \u00b7 `<PasswordlessLogin>` \u00b7 `useAuth()` \u00b7 headless `./client` |\n| `@ligma/gateway` | \u2705 built | Caddy/nginx/Traefik forward-auth server |\n| `@ligma/cli` | \u2705 built | `passwordless-auth init` \u00b7 `secret` \u00b7 `schema` |\n\nExamples: [`examples/worker-d1`](examples/worker-d1) (Cloudflare Worker on D1) \u00b7\n[`examples/homelab-gateway`](examples/homelab-gateway) (Caddy forward-auth SSO).\n\nEvery flow is verified on real runtimes: magic-link \u2192 email-OTP \u2192 session and\npasskey register + usernameless login (Workers+D1 via curl; passkeys via a\nPlaywright virtual authenticator); the gateway's `/verify` + JWT; and the full\nflow against **real PostgreSQL 17**. **12 tests, all green.**\n\n## Scaffold a project\n\n```bash\nnpx @ligma/cli init --target worker --storage d1 --email cloudflare\nnpx @ligma/cli secret     # mint AUTH_SECRET\nnpx @ligma/cli schema     # print the SQL\n```\n\n> **Pre-publish:** `bun publish` each package (bun rewrites `workspace:*` to real\n> versions; npm does not).\n\n## Quick taste (core)\n\n```ts\nimport { createAuth } from \"@ligma/core\";\n\nconst auth = createAuth({\n  storage, email,                       // your adapters\n  secret: env.AUTH_SECRET,\n  rpID: \"example.com\",\n  rpName: \"Example\",\n  origin: \"https://example.com\",\n  magicLink: { from: \"auth@example.com\" },\n  secondFactor: \"otp\",                  // email code as the link's 2FA step\n  allowedEmails: [\"@example.com\"],      // optional private gate\n});\n\n// Mount on your routes \u2014 one handler owns /api/auth/*\nexport default {\n  async fetch(request) {\n    return (await auth.handler(request)) ?? serveApp(request);\n  },\n};\n\n// Anywhere in your app:\nconst who = await auth.getSession(request); // { session, user } | null\n```\n\n## License\n\n**GNU AGPL-3.0-or-later** \u2014 LIGMA is [free software](https://www.gnu.org/philosophy/free-sw.html),\n100% and forever. Use it, study it, self-host it, modify it, share it.\n\nThe Affero clause is the whole point: if you run a **modified** version as a\nnetwork service, you must offer your changes to its users under the same license.\nImprove LIGMA and the community gets the improvements back \u2014 nobody takes it,\nforks it into a private SaaS, and gives nothing in return. No dual license, no\ncommercial exception, no \"open core.\" Everyone gets the same four freedoms.\n",
+      "structuredPatch": [
+        {
+          "oldStart": 43,
+          "oldLines": 6,
+          "newStart": 43,
+          "newLines": 32,
+          "lines": [
+            " - \ud83c\udf10 Optional **forward-auth gateway** for Caddy / nginx / Traefik \u2014 protect any",
+            "   self-hosted service with zero per-service code",
+            " ",
+            "+## Security model \u2014 phishing resistance",
+            "+",
+            "+Not all \"passwordless\" is equal, and pretending otherwise gets people hurt. LIGMA",
+            "+is explicit about which factor actually protects you:",
+            "+",
+            "+| Factor | Phishing-resistant? | Why |",
+            "+| --- | --- | --- |",
+            "+| \ud83d\udd11 **Passkey (WebAuthn)** | \u2705 **Yes** | The credential is bound to your site's origin and signed in hardware. A fake look-alike site **cannot** relay it \u2014 the browser refuses. There is no secret a human can be tricked into typing. |",
+            "+| \u2709\ufe0f **Magic link** | \u26a0\ufe0f Convenience | Kills password reuse, but a convincing site can proxy the link. Relay-phishable. |",
+            "+| \ud83d\udd22 **Email OTP (2FA)** | \u26a0\ufe0f Convenience | Same: a phishing page can ask a victim to paste the code. |",
+            "+| \ud83d\udcf1 **TOTP (authenticator)** | \u26a0\ufe0f Convenience | Stronger than SMS, still relay-phishable. |",
+            "+",
+            "+**How LIGMA lives this, not just documents it:**",
+            "+",
+            "+- The login UI is **passkey-first** \u2014 the passkey button leads; email is the fallback.",
+            "+- After someone bootstraps via a magic link, `<PasskeyNudge>` (or the",
+            "+  `hasPasskey` flag on `/session`) prompts them, once, to **graduate onto a",
+            "+  passkey** \u2014 the single biggest protection for less-technical users.",
+            "+- Treat email as the **bootstrap / recovery** path and passkeys as the **factor**.",
+            "+  A passkey with user verification is a strong single factor, so passkey logins",
+            "+  skip the extra email code entirely.",
+            "+",
+            "+If you're protecting people who are vulnerable to phishing, get them onto a",
+            "+passkey. Everything above nudges in that direction on purpose. See",
+            "+[`SECURITY.md`](SECURITY.md) to report issues.",
+            "+",
+            " ## Packages",
+            " ",
+            " | Package | Status | Purpose |"
+          ]
+        }
+      ],
+      "userModified": false,
+      "replaceAll": false
+    },
+    "tool_use_id": "toolu_01QCCpT4vduqJZGLB9jJefDG",
+    "duration_ms": 5
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "ad601b6f-c466-4039-b0de-a60cee1dac6e",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Read",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/examples/worker-d1/src/app.ts",
+      "offset": 11,
+      "limit": 14
+    },
+    "tool_response": {
+      "type": "text",
+      "file": {
+        "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/examples/worker-d1/src/app.ts",
+        "content": "  el.textContent = msg;\n  el.style.color = err ? \"#dc2626\" : \"#16a34a\";\n};\n\nasync function render() {\n  const s = await client.getSession();\n  if (s.authenticated) {\n    show(\"signedOut\", false);\n    show(\"signedIn\", true);\n    $(\"who\").textContent = s.user.email;\n  } else {\n    show(\"signedOut\", true);\n    show(\"signedIn\", false);\n    show(\"otpRow\", !!s.mfaPending);",
+        "numLines": 14,
+        "startLine": 11,
+        "totalLines": 75
+      }
+    },
+    "tool_use_id": "toolu_01SeHyiKFcBLSVTi4hvmEUa8",
+    "duration_ms": 4
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/core",
+    "prompt_id": "ad601b6f-c466-4039-b0de-a60cee1dac6e",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/examples/worker-d1/src/app.ts",
+      "old_string": "    show(\"signedOut\", false);\n    show(\"signedIn\", true);\n    $(\"who\").textContent = s.user.email;",
+      "new_string": "    show(\"signedOut\", false);\n    show(\"signedIn\", true);\n    $(\"who\").textContent = s.user.email;\n    // Only nudge the user to add a passkey if they don't already have one.\n    show(\"addPasskeyBtn\", !s.user.hasPasskey);",
+      "replace_all": false
+    },
+    "tool_response": {
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/examples/worker-d1/src/app.ts",
+      "oldString": "    show(\"signedOut\", false);\n    show(\"signedIn\", true);\n    $(\"who\").textContent = s.user.email;",
+      "newString": "    show(\"signedOut\", false);\n    show(\"signedIn\", true);\n    $(\"who\").textContent = s.user.email;\n    // Only nudge the user to add a passkey if they don't already have one.\n    show(\"addPasskeyBtn\", !s.user.hasPasskey);",
+      "originalFile": "import { createClient } from \"@ligma/react/client\";\n\n// Vanilla demo driver \u2014 no framework, to keep the example about the auth flow.\n// Reuses the SAME client the React components use.\nconst client = createClient({ basePath: \"/api/auth\" });\n\nconst $ = (id: string) => document.getElementById(id)!;\nconst show = (id: string, on: boolean) => ($(id).style.display = on ? \"\" : \"none\");\nconst setStatus = (msg: string, err = false) => {\n  const el = $(\"status\");\n  el.textContent = msg;\n  el.style.color = err ? \"#dc2626\" : \"#16a34a\";\n};\n\nasync function render() {\n  const s = await client.getSession();\n  if (s.authenticated) {\n    show(\"signedOut\", false);\n    show(\"signedIn\", true);\n    $(\"who\").textContent = s.user.email;\n  } else {\n    show(\"signedOut\", true);\n    show(\"signedIn\", false);\n    show(\"otpRow\", !!s.mfaPending);\n  }\n}\n\n$(\"passkeyBtn\").addEventListener(\"click\", async () => {\n  try {\n    await client.loginWithPasskey();\n    setStatus(\"Signed in with passkey.\");\n    await render();\n  } catch (e) {\n    setStatus((e as Error).message, true);\n  }\n});\n\n$(\"linkBtn\").addEventListener(\"click\", async () => {\n  const email = ($(\"email\") as HTMLInputElement).value;\n  try {\n    await client.sendMagicLink(email);\n    setStatus(\"Magic link sent \u2014 check your email (or the dev console).\");\n  } catch (e) {\n    setStatus((e as Error).message, true);\n  }\n});\n\n$(\"otpBtn\").addEventListener(\"click\", async () => {\n  const code = ($(\"otp\") as HTMLInputElement).value;\n  try {\n    await client.verifyOtp(code);\n    setStatus(\"Verified.\");\n    await render();\n  } catch (e) {\n    setStatus((e as Error).message, true);\n  }\n});\n\n$(\"addPasskeyBtn\").addEventListener(\"click\", async () => {\n  try {\n    await client.registerPasskey(\"Demo device\");\n    setStatus(\"Passkey registered \u2014 try logging out and back in with it.\");\n  } catch (e) {\n    setStatus((e as Error).message, true);\n  }\n});\n\n$(\"logoutBtn\").addEventListener(\"click\", async () => {\n  await client.logout();\n  setStatus(\"Signed out.\");\n  await render();\n});\n\nvoid render();\n",
+      "structuredPatch": [
+        {
+          "oldStart": 18,
+          "oldLines": 6,
+          "newStart": 18,
+          "newLines": 8,
+          "lines": [
+            "     show(\"signedOut\", false);",
+            "     show(\"signedIn\", true);",
+            "     $(\"who\").textContent = s.user.email;",
+            "+    // Only nudge the user to add a passkey if they don't already have one.",
+            "+    show(\"addPasskeyBtn\", !s.user.hasPasskey);",
+            "   } else {",
+            "     show(\"signedOut\", true);",
+            "     show(\"signedIn\", false);"
+          ]
+        }
+      ],
+      "userModified": false,
+      "replaceAll": false
+    },
+    "tool_use_id": "toolu_01RZYW5AoWp8YUTJaYEQf55e",
+    "duration_ms": 11
   }
 ]

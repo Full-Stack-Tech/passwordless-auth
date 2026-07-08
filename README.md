@@ -43,6 +43,32 @@ No password hashing, no OAuth-app dance required, no owner who can change the te
 - 🌐 Optional **forward-auth gateway** for Caddy / nginx / Traefik — protect any
   self-hosted service with zero per-service code
 
+## Security model — phishing resistance
+
+Not all "passwordless" is equal, and pretending otherwise gets people hurt. LIGMA
+is explicit about which factor actually protects you:
+
+| Factor | Phishing-resistant? | Why |
+| --- | --- | --- |
+| 🔑 **Passkey (WebAuthn)** | ✅ **Yes** | The credential is bound to your site's origin and signed in hardware. A fake look-alike site **cannot** relay it — the browser refuses. There is no secret a human can be tricked into typing. |
+| ✉️ **Magic link** | ⚠️ Convenience | Kills password reuse, but a convincing site can proxy the link. Relay-phishable. |
+| 🔢 **Email OTP (2FA)** | ⚠️ Convenience | Same: a phishing page can ask a victim to paste the code. |
+| 📱 **TOTP (authenticator)** | ⚠️ Convenience | Stronger than SMS, still relay-phishable. |
+
+**How LIGMA lives this, not just documents it:**
+
+- The login UI is **passkey-first** — the passkey button leads; email is the fallback.
+- After someone bootstraps via a magic link, `<PasskeyNudge>` (or the
+  `hasPasskey` flag on `/session`) prompts them, once, to **graduate onto a
+  passkey** — the single biggest protection for less-technical users.
+- Treat email as the **bootstrap / recovery** path and passkeys as the **factor**.
+  A passkey with user verification is a strong single factor, so passkey logins
+  skip the extra email code entirely.
+
+If you're protecting people who are vulnerable to phishing, get them onto a
+passkey. Everything above nudges in that direction on purpose. See
+[`SECURITY.md`](SECURITY.md) to report issues.
+
 ## Packages
 
 | Package | Status | Purpose |

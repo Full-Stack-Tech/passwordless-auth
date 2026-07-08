@@ -18,6 +18,8 @@ async function render() {
     show("signedOut", false);
     show("signedIn", true);
     $("who").textContent = s.user.email;
+    // Only nudge the user to add a passkey if they don't already have one.
+    show("addPasskeyBtn", !s.user.hasPasskey);
   } else {
     show("signedOut", true);
     show("signedIn", false);

@@ -330,7 +330,10 @@ async function handleSession(request: Request, cfg: ResolvedConfig): Promise<Res
   if (!session.mfaSatisfied) {
     return json({ authenticated: false, mfaPending: true, method: cfg.secondFactor });
   }
-  return json({ authenticated: true, user: publicUser(user) });
+  // hasPasskey lets the UI nudge users still on the (phishable) magic-link path
+  // to enroll a phishing-resistant passkey.
+  const creds = await cfg.storage.getCredentialsByUserId(user.id);
+  return json({ authenticated: true, user: { ...publicUser(user), hasPasskey: creds.length > 0 } });
 }
 
 async function handleLogout(request: Request, cfg: ResolvedConfig): Promise<Response> {

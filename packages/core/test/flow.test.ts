@@ -90,6 +90,8 @@ describe("magic link + email OTP 2FA", () => {
     const me = await auth.handler(req("/api/auth/session", { cookie: c.header() }));
     const meBody = await me!.json();
     expect(meBody).toMatchObject({ authenticated: true, user: { email: "allowed@example.com" } });
+    // Bootstrapped via magic link only — no passkey yet, so the UI should nudge.
+    expect(meBody.user.hasPasskey).toBe(false);
   });
 
   test("wrong OTP is rejected and does not satisfy MFA", async () => {
