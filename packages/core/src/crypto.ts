@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // WebCrypto-only primitives. No Node crypto, no dependency — runs identically on
 // Workers, Deno, Bun, and Node 18+. Ported and generalized from the HMAC-session
 // design proven in Archeon's worker/auth.ts.

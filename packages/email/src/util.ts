@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Parse a "Name <email@host>" or bare "email@host" sender string.
 export function parseFrom(from: string): { email: string; name?: string } {
   const m = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(from);

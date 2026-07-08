@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { SQL } from "bun";
-import { createAuth } from "@passwordless-auth/core";
-import { CaptureEmail } from "@passwordless-auth/core/testing";
+import { createAuth } from "@ligma/core";
+import { CaptureEmail } from "@ligma/core/testing";
 import { createSqlStorage, pgDriver } from "../src/index.js";
 
 // Real-Postgres integration for pgDriver, gated on PG_TEST_URL so it skips when

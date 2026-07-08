@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import * as OTPAuth from "otpauth";
 import { randomNumericCode, sha256, timingSafeEqual } from "./crypto.js";
 import type { StorageAdapter, TotpSecret } from "./types.js";

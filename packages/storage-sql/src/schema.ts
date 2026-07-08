@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Portable schema for SQLite (D1 / node:sqlite / bun:sqlite) AND Postgres.
 //
 // Timestamps and the WebAuthn signature counter use BIGINT: unix-ms values and

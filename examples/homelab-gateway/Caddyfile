@@ -1,4 +1,4 @@
-# Homelab passwordless SSO with Caddy + @passwordless-auth/gateway.
+# Homelab passwordless SSO with Caddy + @ligma/gateway.
 #
 # The gateway runs as a plain Node service (server.mjs) on :9099. Every protected
 # site delegates auth to it via `forward_auth`. Authenticated -> Caddy forwards

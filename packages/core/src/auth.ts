@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { isEmailAllowed, isValidEmail } from "./allowlist.js";
 import { parseCookies, serializeCookie } from "./cookies.js";
 import { randomToken } from "./crypto.js";

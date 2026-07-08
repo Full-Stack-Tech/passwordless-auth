@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import nodemailer from "nodemailer";
-import type { EmailAdapter, EmailMessage } from "@passwordless-auth/core";
+import type { EmailAdapter, EmailMessage } from "@ligma/core";
 
 // SMTP email adapter (nodemailer). For self-hosted mail servers or any SMTP
 // relay. Node-only. Kept in its own package so nodemailer never gets bundled

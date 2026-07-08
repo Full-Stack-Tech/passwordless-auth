@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // In-memory storage + capturing email adapters, for tests, examples, and local
 // prototyping. NOT for production (all state is lost on restart, single process).
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CookieOptions } from "./types.js";
 
 // Minimal, dependency-free cookie parsing + serialization for the Fetch API.

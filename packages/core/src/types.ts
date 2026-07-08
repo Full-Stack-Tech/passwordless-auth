@@ -1,4 +1,5 @@
-// Public type surface for @passwordless-auth/core.
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Public type surface for @ligma/core.
 //
 // These interfaces ARE the product's stable contract. Consumers (React adapter,
 // gateway, framework glue, host apps like Archeon) depend only on these — never

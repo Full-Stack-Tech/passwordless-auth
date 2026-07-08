@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Optional email allowlist — mirrors Archeon's private-UAT gate. An email is
 // allowed if it exactly matches a listed address OR its domain matches a listed
 // "@domain.com" entry. Case-insensitive. Undefined/empty allowlist = open signup.

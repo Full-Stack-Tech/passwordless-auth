@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Email adapters, in the user's stated priority order:
 // Cloudflare Email (default) -> Resend -> Mailgun.
 // SMTP (nodemailer, Node-only) is intentionally deferred to its own package so

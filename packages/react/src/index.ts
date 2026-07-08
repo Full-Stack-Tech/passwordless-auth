@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 export { AuthGate } from "./AuthGate.js";
 export type { AuthGateProps } from "./AuthGate.js";
 export { PasswordlessLogin } from "./PasswordlessLogin.js";

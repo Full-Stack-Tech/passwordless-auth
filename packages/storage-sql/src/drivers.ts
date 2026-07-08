@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Thin, structural driver interface so this package hard-depends on NOTHING.
 // The consumer passes their own D1 binding / sqlite Database instance; we adapt
 // its native API to three async methods. That keeps a Workers bundle free of

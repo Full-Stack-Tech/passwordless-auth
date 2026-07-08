@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { randomToken, sha256 } from "./crypto.js";
 import type { Session, StorageAdapter } from "./types.js";
 

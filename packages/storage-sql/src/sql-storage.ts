@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import type {
   Credential,
   Session,
@@ -5,7 +6,7 @@ import type {
   TotpSecret,
   User,
   Verification,
-} from "@passwordless-auth/core";
+} from "@ligma/core";
 import type { SqlDriver } from "./drivers.js";
 import { SCHEMA_STATEMENTS } from "./schema.js";
 

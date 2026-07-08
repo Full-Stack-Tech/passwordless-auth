@@ -1,8 +1,8 @@
 {
-  "name": "@passwordless-auth/core",
+  "name": "@ligma/core",
   "version": "0.1.0",
   "description": "Runtime-agnostic passwordless auth core: passkeys, magic links, email OTP 2FA, sessions. No platform owner.",
-  "license": "MIT",
+  "license": "AGPL-3.0-or-later",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",

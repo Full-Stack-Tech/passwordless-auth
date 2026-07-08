@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { PasswordlessClient } from "./client.js";
 

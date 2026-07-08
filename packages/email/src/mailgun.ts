@@ -1,4 +1,5 @@
-import type { EmailAdapter, EmailMessage } from "@passwordless-auth/core";
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { EmailAdapter, EmailMessage } from "@ligma/core";
 import { EmailSendError } from "./util.js";
 
 // Mailgun via its REST API (form-encoded). `region: "eu"` targets api.eu.mailgun.net.

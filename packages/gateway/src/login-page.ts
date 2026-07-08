@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Server-rendered login page for the gateway. Passkey + magic-link + OTP. The
 // interactive logic lives in the bundled /_pa/login.js (built from
 // src/client/login.ts) so @simplewebauthn/browser is only shipped to the page.

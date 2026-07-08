@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { EmailMessage } from "./types.js";
 
 // Plain, dependency-free transactional email templates. Deliberately minimal and

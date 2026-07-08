@@ -7,9 +7,9 @@
     "start": "node server.mjs"
   },
   "dependencies": {
-    "@passwordless-auth/core": "workspace:*",
-    "@passwordless-auth/email": "workspace:*",
-    "@passwordless-auth/gateway": "workspace:*",
-    "@passwordless-auth/storage-sql": "workspace:*"
+    "@ligma/core": "workspace:*",
+    "@ligma/email": "workspace:*",
+    "@ligma/gateway": "workspace:*",
+    "@ligma/storage-sql": "workspace:*"
   }
 }

@@ -1,4 +1,6 @@
-# passwordless-auth
+# LIGMA
+
+### Login Identity Gateway with Magic-link Authentication
 
 **Sovereign, passwordless authentication you own.** Passkeys + magic links with
 email 2FA, and nothing you don't control. Drop it into any React, Astro,
@@ -45,13 +47,13 @@ No password hashing, no OAuth-app dance required, no owner who can change the te
 
 | Package | Status | Purpose |
 | --- | --- | --- |
-| `@passwordless-auth/core` | ✅ built | Runtime-agnostic engine + Fetch handler |
-| `@passwordless-auth/storage-sql` | ✅ built | D1 · `node:sqlite` · `bun:sqlite` · **Postgres** drivers |
-| `@passwordless-auth/email` | ✅ built | Cloudflare Email · Resend · Mailgun |
-| `@passwordless-auth/email-smtp` | ✅ built | SMTP (nodemailer), Node-only |
-| `@passwordless-auth/react` | ✅ built | `<AuthGate>` · `<PasswordlessLogin>` · `useAuth()` · headless `./client` |
-| `@passwordless-auth/gateway` | ✅ built | Caddy/nginx/Traefik forward-auth server |
-| `@passwordless-auth/cli` | ✅ built | `passwordless-auth init` · `secret` · `schema` |
+| `@ligma/core` | ✅ built | Runtime-agnostic engine + Fetch handler |
+| `@ligma/storage-sql` | ✅ built | D1 · `node:sqlite` · `bun:sqlite` · **Postgres** drivers |
+| `@ligma/email` | ✅ built | Cloudflare Email · Resend · Mailgun |
+| `@ligma/email-smtp` | ✅ built | SMTP (nodemailer), Node-only |
+| `@ligma/react` | ✅ built | `<AuthGate>` · `<PasswordlessLogin>` · `useAuth()` · headless `./client` |
+| `@ligma/gateway` | ✅ built | Caddy/nginx/Traefik forward-auth server |
+| `@ligma/cli` | ✅ built | `passwordless-auth init` · `secret` · `schema` |
 
 Examples: [`examples/worker-d1`](examples/worker-d1) (Cloudflare Worker on D1) ·
 [`examples/homelab-gateway`](examples/homelab-gateway) (Caddy forward-auth SSO).
@@ -64,19 +66,18 @@ flow against **real PostgreSQL 17**. **12 tests, all green.**
 ## Scaffold a project
 
 ```bash
-npx @passwordless-auth/cli init --target worker --storage d1 --email cloudflare
-npx @passwordless-auth/cli secret     # mint AUTH_SECRET
-npx @passwordless-auth/cli schema     # print the SQL
+npx @ligma/cli init --target worker --storage d1 --email cloudflare
+npx @ligma/cli secret     # mint AUTH_SECRET
+npx @ligma/cli schema     # print the SQL
 ```
 
-> **Pre-publish:** package scope `@passwordless-auth/*` is a placeholder — pick the
-> final name, then `bun publish` each package (bun rewrites `workspace:*` to real
+> **Pre-publish:** `bun publish` each package (bun rewrites `workspace:*` to real
 > versions; npm does not).
 
 ## Quick taste (core)
 
 ```ts
-import { createAuth } from "@passwordless-auth/core";
+import { createAuth } from "@ligma/core";
 
 const auth = createAuth({
   storage, email,                       // your adapters
@@ -100,8 +101,13 @@ export default {
 const who = await auth.getSession(request); // { session, user } | null
 ```
 
-> Package scope `@passwordless-auth/*` is a placeholder — rename before publish.
-
 ## License
 
-MIT.
+**GNU AGPL-3.0-or-later** — LIGMA is [free software](https://www.gnu.org/philosophy/free-sw.html),
+100% and forever. Use it, study it, self-host it, modify it, share it.
+
+The Affero clause is the whole point: if you run a **modified** version as a
+network service, you must offer your changes to its users under the same license.
+Improve LIGMA and the community gets the improvements back — nobody takes it,
+forks it into a private SaaS, and gives nothing in return. No dual license, no
+commercial exception, no "open core." Everyone gets the same four freedoms.

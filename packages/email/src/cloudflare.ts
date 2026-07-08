@@ -1,4 +1,5 @@
-import type { EmailAdapter, EmailMessage } from "@passwordless-auth/core";
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { EmailAdapter, EmailMessage } from "@ligma/core";
 import { EmailSendError, parseFrom } from "./util.js";
 
 // Cloudflare Email — two flavors.

@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { SignJWT } from "jose";
-import type { User } from "@passwordless-auth/core";
+import type { User } from "@ligma/core";
 
 // Mints a short-lived HS256 identity token that the gateway forwards to backends
 // (header X-Auth-Token). A backend can verify it with the shared secret to trust
