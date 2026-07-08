@@ -1,4 +1,4 @@
-# @ligma/core
+# @passwordless-auth/core
 
 The runtime-agnostic engine: **passkeys + magic links with email-OTP 2FA**,
 optional TOTP, and revocable server-side sessions. One `createAuth()` object
@@ -12,17 +12,17 @@ Sovereign by construction: the only third-party code is `@simplewebauthn/server`
 ## Install
 
 ```bash
-npm i @ligma/core
+npm i @passwordless-auth/core
 # plus a storage + email adapter:
-npm i @ligma/storage-sql @ligma/email
+npm i @passwordless-auth/storage-sql @passwordless-auth/email
 ```
 
 ## Use
 
 ```ts
-import { createAuth } from "@ligma/core";
-import { createSqlStorage, d1Driver } from "@ligma/storage-sql";
-import { cloudflareEmail } from "@ligma/email";
+import { createAuth } from "@passwordless-auth/core";
+import { createSqlStorage, d1Driver } from "@passwordless-auth/storage-sql";
+import { cloudflareEmail } from "@passwordless-auth/email";
 
 const auth = createAuth({
   storage: createSqlStorage(d1Driver(env.DB)),
@@ -58,7 +58,7 @@ const who = await auth.getSession(req);  // { session, user } | null
 | `GET  /api/auth/session` · `POST /api/auth/logout` | Session state / revoke |
 
 The browser side of passkeys/magic-link/OTP is handled for you by
-[`@ligma/react`](../react) (or its headless `./client`).
+[`@passwordless-auth/react`](../react) (or its headless `./client`).
 
 ## Security defaults
 

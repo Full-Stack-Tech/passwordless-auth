@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
-import { createGateway, defaultLoginScript, serve } from "@ligma/gateway";
-import { createSqlStorage, sqliteDriver } from "@ligma/storage-sql";
-import { resendEmail } from "@ligma/email";
+import { createGateway, defaultLoginScript, serve } from "@passwordless-auth/gateway";
+import { createSqlStorage, sqliteDriver } from "@passwordless-auth/storage-sql";
+import { resendEmail } from "@passwordless-auth/email";
 
 // A self-hosted passwordless SSO gateway for a homelab. Put it behind Caddy's
 // `forward_auth` (see Caddyfile) and every protected service requires a passkey

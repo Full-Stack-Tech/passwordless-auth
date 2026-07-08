@@ -1,7 +1,7 @@
 {
-  "name": "@ligma/email",
+  "name": "@passwordless-auth/email",
   "version": "0.1.0",
-  "description": "Email adapters for @ligma/core — Cloudflare Email (binding + REST), Resend, Mailgun. Fetch-based, zero runtime dependencies.",
+  "description": "Email adapters for @passwordless-auth/core — Cloudflare Email (binding + REST), Resend, Mailgun. Fetch-based, zero runtime dependencies.",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "main": "./dist/index.js",
@@ -20,10 +20,10 @@
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@ligma/core": "workspace:*"
+    "@passwordless-auth/core": "workspace:*"
   },
   "devDependencies": {
-    "@ligma/core": "workspace:*",
+    "@passwordless-auth/core": "workspace:*",
     "tsup": "^8.3.5",
     "typescript": "^5.7.2"
   },

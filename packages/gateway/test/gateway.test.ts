@@ -1,8 +1,8 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import { jwtVerify } from "jose";
-import { CaptureEmail } from "@ligma/core/testing";
-import { createSqlStorage, sqliteDriver } from "@ligma/storage-sql";
+import { CaptureEmail } from "@passwordless-auth/core/testing";
+import { createSqlStorage, sqliteDriver } from "@passwordless-auth/storage-sql";
 import { createGateway } from "../src/index.js";
 
 const AUTH_ORIGIN = "https://auth.lab.test";

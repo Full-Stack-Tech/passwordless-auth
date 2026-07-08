@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// @ligma/core — public API.
+// @passwordless-auth/core — public API.
 // Consumers depend only on what's exported here.
 
 export { createAuth } from "./auth.js";

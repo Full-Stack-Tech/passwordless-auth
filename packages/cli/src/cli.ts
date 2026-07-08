@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { existsSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { SCHEMA } from "@ligma/storage-sql";
+import { SCHEMA } from "@passwordless-auth/storage-sql";
 import { authModule, nextSteps, type Email, type Recipe, type Storage, type Target } from "./templates.js";
 
-// ligma — a tiny, dependency-light CLI to scaffold auth into a
+// passwordless-auth — a tiny, dependency-light CLI to scaffold auth into a
 // project, mint a signing secret, and print the SQL schema.
 
-const HELP = `ligma — sovereign passwordless auth
+const HELP = `passwordless-auth — sovereign passwordless auth
 
 Usage:
-  ligma init [--target worker|node|astro] [--storage d1|sqlite|postgres]
+  passwordless-auth init [--target worker|node|astro] [--storage d1|sqlite|postgres]
                          [--email cloudflare|resend|smtp|mailgun] [--out <path>] [--force]
-  ligma secret [--bytes 32]      Generate a signing secret (AUTH_SECRET)
-  ligma schema                    Print the SQL schema (SQLite/D1/Postgres)
-  ligma help
+  passwordless-auth secret [--bytes 32]      Generate a signing secret (AUTH_SECRET)
+  passwordless-auth schema                    Print the SQL schema (SQLite/D1/Postgres)
+  passwordless-auth help
 
 Defaults: --target worker --storage d1 --email cloudflare --out src/auth.ts
 `;
@@ -78,9 +78,9 @@ function init(values: Record<string, unknown>): number {
   }
   writeFileSync(out, authModule(recipe));
 
-  console.log(`\n✅ ligma: ${target} + ${storage} + ${email}\n`);
+  console.log(`\n✅ passwordless-auth: ${target} + ${storage} + ${email}\n`);
   for (const step of nextSteps(recipe, out)) console.log(`  • ${step}`);
-  console.log(`\nSecret now:  ligma secret\n`);
+  console.log(`\nSecret now:  passwordless-auth secret\n`);
   return 0;
 }
 

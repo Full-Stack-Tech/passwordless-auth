@@ -6,7 +6,7 @@ import type {
   TotpSecret,
   User,
   Verification,
-} from "@ligma/core";
+} from "@passwordless-auth/core";
 import type { SqlDriver } from "./drivers.js";
 import { SCHEMA_STATEMENTS } from "./schema.js";
 

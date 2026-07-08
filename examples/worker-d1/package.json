@@ -9,10 +9,10 @@
     "deploy": "bun run build:client && wrangler deploy"
   },
   "dependencies": {
-    "@ligma/core": "workspace:*",
-    "@ligma/email": "workspace:*",
-    "@ligma/react": "workspace:*",
-    "@ligma/storage-sql": "workspace:*",
+    "@passwordless-auth/core": "workspace:*",
+    "@passwordless-auth/email": "workspace:*",
+    "@passwordless-auth/react": "workspace:*",
+    "@passwordless-auth/storage-sql": "workspace:*",
     "@simplewebauthn/browser": "^13.1.0"
   },
   "devDependencies": {

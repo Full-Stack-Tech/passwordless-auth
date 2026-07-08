@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { createAuth, isEmailAllowed, type Auth, type AuthConfig } from "@ligma/core";
+import { createAuth, isEmailAllowed, type Auth, type AuthConfig } from "@passwordless-auth/core";
 import { mintIdentityToken } from "./jwt.js";
 import { renderLoginPage } from "./login-page.js";
 

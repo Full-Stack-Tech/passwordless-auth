@@ -7,5 +7,5 @@ export default defineConfig({
   clean: true,
   target: "es2022",
   platform: "neutral",
-  external: ["@ligma/core"],
+  external: ["@passwordless-auth/core"],
 });

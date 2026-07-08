@@ -1,6 +1,4 @@
-# LIGMA
-
-### Login Identity Gateway with Magic-link Authentication
+# passwordless-auth
 
 **Sovereign, passwordless authentication you own.** Passkeys + magic links with
 email 2FA, and nothing you don't control. Drop it into any React, Astro,
@@ -45,7 +43,7 @@ No password hashing, no OAuth-app dance required, no owner who can change the te
 
 ## Security model — phishing resistance
 
-Not all "passwordless" is equal, and pretending otherwise gets people hurt. LIGMA
+Not all "passwordless" is equal, and pretending otherwise gets people hurt. passwordless-auth
 is explicit about which factor actually protects you:
 
 | Factor | Phishing-resistant? | Why |
@@ -55,7 +53,7 @@ is explicit about which factor actually protects you:
 | 🔢 **Email OTP (2FA)** | ⚠️ Convenience | Same: a phishing page can ask a victim to paste the code. |
 | 📱 **TOTP (authenticator)** | ⚠️ Convenience | Stronger than SMS, still relay-phishable. |
 
-**How LIGMA lives this, not just documents it:**
+**How passwordless-auth lives this, not just documents it:**
 
 - The login UI is **passkey-first** — the passkey button leads; email is the fallback.
 - After someone bootstraps via a magic link, `<PasskeyNudge>` (or the
@@ -73,13 +71,13 @@ passkey. Everything above nudges in that direction on purpose. See
 
 | Package | Status | Purpose |
 | --- | --- | --- |
-| `@ligma/core` | ✅ built | Runtime-agnostic engine + Fetch handler |
-| `@ligma/storage-sql` | ✅ built | D1 · `node:sqlite` · `bun:sqlite` · **Postgres** drivers |
-| `@ligma/email` | ✅ built | Cloudflare Email · Resend · Mailgun |
-| `@ligma/email-smtp` | ✅ built | SMTP (nodemailer), Node-only |
-| `@ligma/react` | ✅ built | `<AuthGate>` · `<PasswordlessLogin>` · `useAuth()` · headless `./client` |
-| `@ligma/gateway` | ✅ built | Caddy/nginx/Traefik forward-auth server |
-| `@ligma/cli` | ✅ built | `passwordless-auth init` · `secret` · `schema` |
+| `@passwordless-auth/core` | ✅ built | Runtime-agnostic engine + Fetch handler |
+| `@passwordless-auth/storage-sql` | ✅ built | D1 · `node:sqlite` · `bun:sqlite` · **Postgres** drivers |
+| `@passwordless-auth/email` | ✅ built | Cloudflare Email · Resend · Mailgun |
+| `@passwordless-auth/email-smtp` | ✅ built | SMTP (nodemailer), Node-only |
+| `@passwordless-auth/react` | ✅ built | `<AuthGate>` · `<PasswordlessLogin>` · `useAuth()` · headless `./client` |
+| `@passwordless-auth/gateway` | ✅ built | Caddy/nginx/Traefik forward-auth server |
+| `@passwordless-auth/cli` | ✅ built | `passwordless-auth init` · `secret` · `schema` |
 
 Examples: [`examples/worker-d1`](examples/worker-d1) (Cloudflare Worker on D1) ·
 [`examples/homelab-gateway`](examples/homelab-gateway) (Caddy forward-auth SSO).
@@ -92,9 +90,9 @@ flow against **real PostgreSQL 17**. **12 tests, all green.**
 ## Scaffold a project
 
 ```bash
-npx @ligma/cli init --target worker --storage d1 --email cloudflare
-npx @ligma/cli secret     # mint AUTH_SECRET
-npx @ligma/cli schema     # print the SQL
+npx @passwordless-auth/cli init --target worker --storage d1 --email cloudflare
+npx @passwordless-auth/cli secret     # mint AUTH_SECRET
+npx @passwordless-auth/cli schema     # print the SQL
 ```
 
 > **Pre-publish:** `bun publish` each package (bun rewrites `workspace:*` to real
@@ -103,7 +101,7 @@ npx @ligma/cli schema     # print the SQL
 ## Quick taste (core)
 
 ```ts
-import { createAuth } from "@ligma/core";
+import { createAuth } from "@passwordless-auth/core";
 
 const auth = createAuth({
   storage, email,                       // your adapters
@@ -129,11 +127,11 @@ const who = await auth.getSession(request); // { session, user } | null
 
 ## License
 
-**GNU AGPL-3.0-or-later** — LIGMA is [free software](https://www.gnu.org/philosophy/free-sw.html),
+**GNU AGPL-3.0-or-later** — passwordless-auth is [free software](https://www.gnu.org/philosophy/free-sw.html),
 100% and forever. Use it, study it, self-host it, modify it, share it.
 
 The Affero clause is the whole point: if you run a **modified** version as a
 network service, you must offer your changes to its users under the same license.
-Improve LIGMA and the community gets the improvements back — nobody takes it,
+Improve passwordless-auth and the community gets the improvements back — nobody takes it,
 forks it into a private SaaS, and gives nothing in return. No dual license, no
 commercial exception, no "open core." Everyone gets the same four freedoms.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { EmailAdapter, EmailMessage } from "@ligma/core";
+import type { EmailAdapter, EmailMessage } from "@passwordless-auth/core";
 import { EmailSendError } from "./util.js";
 
 // Resend (https://resend.com) via its REST API. Fetch-based, edge-safe.

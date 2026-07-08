@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Publish all @ligma/* packages to npm, in dependency order.
+# Publish all @passwordless-auth/* packages to npm, in dependency order.
 # Uses `bun publish` because it rewrites workspace:* -> real versions (npm won't).
-# Requires: `npm login` (or an NPM_TOKEN in ~/.npmrc) and the `ligma` npm org.
+# Requires: `npm login` (or an NPM_TOKEN in ~/.npmrc) and the `passwordless-auth` npm org.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -15,8 +15,8 @@ done
 ORDER="core storage-sql email email-smtp react gateway cli"
 
 for p in $ORDER; do
-  echo "── publishing @ligma/$p ──"
+  echo "── publishing @passwordless-auth/$p ──"
   ( cd "packages/$p" && bun publish --access public "$@" )
 done
 
-echo "✓ all @ligma/* packages published"
+echo "✓ all @passwordless-auth/* packages published"

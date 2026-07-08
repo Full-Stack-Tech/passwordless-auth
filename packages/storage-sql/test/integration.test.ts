@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
-import { createAuth } from "@ligma/core";
-import { CaptureEmail } from "@ligma/core/testing";
+import { createAuth } from "@passwordless-auth/core";
+import { CaptureEmail } from "@passwordless-auth/core/testing";
 import { createSqlStorage, sqliteDriver } from "../src/index.js";
 
 // Exercises the full auth flow against a REAL SQLite database through the SQL

@@ -1,6 +1,6 @@
 # Security Policy
 
-LIGMA is authentication software — bugs here can put real people at risk,
+passwordless-auth is authentication software — bugs here can put real people at risk,
 including the least technical among us. We take reports seriously and act fast.
 
 ## Reporting a vulnerability
@@ -11,7 +11,7 @@ Instead, either:
 
 - Use GitHub's **[Private Vulnerability Reporting](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability)**
   on this repository (Security → Report a vulnerability), or
-- Email **questions@titansecuretech.com** with `LIGMA SECURITY` in the subject.
+- Email **questions@titansecuretech.com** with `passwordless-auth SECURITY` in the subject.
 
 Include: affected package(s) and version, a description, reproduction steps or a
 proof of concept, and the impact you foresee. Encrypted mail welcome — ask for a
@@ -32,7 +32,7 @@ does not degrade service for others.
 
 ## Scope
 
-In scope: the `@ligma/*` packages in this repository (core, storage, email,
+In scope: the `@passwordless-auth/*` packages in this repository (core, storage, email,
 react, gateway, cli) and the example apps as they demonstrate integration.
 
 Out of scope: vulnerabilities in third-party dependencies (report those upstream;

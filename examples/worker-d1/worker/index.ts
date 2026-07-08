@@ -1,5 +1,5 @@
-import { createAuth, type EmailAdapter, type EmailMessage } from "@ligma/core";
-import { createSqlStorage, d1Driver, type SqlStorage } from "@ligma/storage-sql";
+import { createAuth, type EmailAdapter, type EmailMessage } from "@passwordless-auth/core";
+import { createSqlStorage, d1Driver, type SqlStorage } from "@passwordless-auth/storage-sql";
 
 interface Env {
   DB: D1Database;

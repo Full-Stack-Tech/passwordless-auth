@@ -1,11 +1,11 @@
 {
-  "name": "@ligma/cli",
+  "name": "@passwordless-auth/cli",
   "version": "0.1.0",
   "description": "Scaffold passwordless auth into a project: generate wiring, a signing secret, and the SQL schema.",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "bin": {
-    "ligma": "./dist/cli.js"
+    "passwordless-auth": "./dist/cli.js"
   },
   "files": [
     "dist"
@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ligma/storage-sql": "workspace:*"
+    "@passwordless-auth/storage-sql": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
@@ -23,14 +23,14 @@
     "typescript": "^5.7.2"
   },
   "author": "Full Stack Tech LLC",
-  "homepage": "https://github.com/Full-Stack-Tech/ligma#readme",
+  "homepage": "https://github.com/Full-Stack-Tech/passwordless-auth#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Full-Stack-Tech/ligma.git",
+    "url": "git+https://github.com/Full-Stack-Tech/passwordless-auth.git",
     "directory": "packages/cli"
   },
   "bugs": {
-    "url": "https://github.com/Full-Stack-Tech/ligma/issues"
+    "url": "https://github.com/Full-Stack-Tech/passwordless-auth/issues"
   },
   "keywords": [
     "authentication",
