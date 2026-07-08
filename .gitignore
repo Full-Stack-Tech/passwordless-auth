@@ -14,3 +14,7 @@ examples/*/.wrangler/
 examples/*/public/app.js
 examples/*/gateway.db
 examples/*/*.db
+
+# global-hook noise
+logs/
+**/logs/

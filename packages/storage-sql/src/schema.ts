@@ -1,6 +1,11 @@
-// Portable SQLite/D1 schema. Booleans are stored as 0/1 integers; JSON columns
-// (transports, recovery_codes) hold serialized arrays. Table names are prefixed
-// `pa_` so the auth store can coexist with an app's own tables in one database.
+// Portable schema for SQLite (D1 / node:sqlite / bun:sqlite) AND Postgres.
+//
+// Timestamps and the WebAuthn signature counter use BIGINT: unix-ms values and
+// uint32 counters overflow Postgres's 32-bit INTEGER. SQLite treats BIGINT as
+// INTEGER affinity, so the one schema works everywhere. Boolean flags and small
+// counters stay INTEGER (0/1). JSON columns (transports, recovery_codes) are
+// TEXT. `ON CONFLICT ... DO UPDATE` and `CREATE INDEX IF NOT EXISTS` are valid
+// in both dialects. Tables are `pa_`-prefixed to coexist with an app's schema.
 
 export const SCHEMA = /* sql */ `
 CREATE TABLE IF NOT EXISTS pa_users (
@@ -9,7 +14,7 @@ CREATE TABLE IF NOT EXISTS pa_users (
   email_verified INTEGER NOT NULL DEFAULT 0,
   display_name TEXT,
   totp_enabled INTEGER NOT NULL DEFAULT 0,
-  created_at INTEGER NOT NULL
+  created_at BIGINT NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS pa_users_email ON pa_users (email);
 
@@ -17,19 +22,19 @@ CREATE TABLE IF NOT EXISTS pa_credentials (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,
   public_key TEXT NOT NULL,
-  counter INTEGER NOT NULL DEFAULT 0,
+  counter BIGINT NOT NULL DEFAULT 0,
   transports TEXT,
   device_name TEXT,
-  created_at INTEGER NOT NULL,
-  last_used_at INTEGER
+  created_at BIGINT NOT NULL,
+  last_used_at BIGINT
 );
 CREATE INDEX IF NOT EXISTS pa_credentials_user ON pa_credentials (user_id);
 
 CREATE TABLE IF NOT EXISTS pa_sessions (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,
-  expires_at INTEGER NOT NULL,
-  created_at INTEGER NOT NULL,
+  expires_at BIGINT NOT NULL,
+  created_at BIGINT NOT NULL,
   mfa_satisfied INTEGER NOT NULL DEFAULT 0,
   ip TEXT,
   user_agent TEXT
@@ -41,9 +46,9 @@ CREATE TABLE IF NOT EXISTS pa_verifications (
   identifier TEXT NOT NULL,
   type TEXT NOT NULL,
   hash TEXT NOT NULL,
-  expires_at INTEGER NOT NULL,
+  expires_at BIGINT NOT NULL,
   attempts INTEGER NOT NULL DEFAULT 0,
-  created_at INTEGER NOT NULL,
+  created_at BIGINT NOT NULL,
   data TEXT
 );
 
@@ -52,18 +57,17 @@ CREATE TABLE IF NOT EXISTS pa_totp (
   secret TEXT NOT NULL,
   verified INTEGER NOT NULL DEFAULT 0,
   recovery_codes TEXT NOT NULL DEFAULT '[]',
-  created_at INTEGER NOT NULL
+  created_at BIGINT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS pa_rate_limits (
   key TEXT PRIMARY KEY,
   count INTEGER NOT NULL,
-  reset_at INTEGER NOT NULL
+  reset_at BIGINT NOT NULL
 );
 `;
 
-/** Split into individual statements for drivers that execute one at a time
- *  (node:sqlite exec handles multi; D1 needs per-statement or batch). */
+/** Individual statements, for drivers that execute one at a time. */
 export const SCHEMA_STATEMENTS = SCHEMA.split(";")
   .map((s) => s.trim())
   .filter(Boolean)

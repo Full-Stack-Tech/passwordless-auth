@@ -1,15 +1,20 @@
 {
   "name": "@passwordless-auth/storage-sql",
-  "version": "0.0.0",
-  "description": "SQL storage adapter for @passwordless-auth/core — drivers for Cloudflare D1, node:sqlite, and bun:sqlite. Zero runtime dependencies.",
+  "version": "0.1.0",
+  "description": "SQL storage adapter for @passwordless-auth/core — drivers for Cloudflare D1, node:sqlite, bun:sqlite, and Postgres. Zero runtime dependencies.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit"
@@ -22,5 +27,38 @@
     "@types/node": "^22.10.2",
     "tsup": "^8.3.5",
     "typescript": "^5.7.2"
+  },
+  "author": "Full Stack Tech LLC",
+  "homepage": "https://github.com/Full-Stack-Tech/passwordless-auth#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Full-Stack-Tech/passwordless-auth.git",
+    "directory": "packages/storage-sql"
+  },
+  "bugs": {
+    "url": "https://github.com/Full-Stack-Tech/passwordless-auth/issues"
+  },
+  "keywords": [
+    "authentication",
+    "auth",
+    "passwordless",
+    "passkey",
+    "webauthn",
+    "magic-link",
+    "2fa",
+    "totp",
+    "otp",
+    "session",
+    "cloudflare",
+    "workers",
+    "d1",
+    "self-hosted",
+    "forward-auth"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

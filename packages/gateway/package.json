@@ -1,15 +1,20 @@
 {
   "name": "@passwordless-auth/gateway",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Passwordless forward-auth gateway for Caddy / nginx / Traefik. Protect any self-hosted service with passkeys + magic links — zero per-service code.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build:client": "bun build src/client/login.ts --outfile dist/login.js --target browser --minify",
     "build": "tsup && bun run build:client",
@@ -28,5 +33,38 @@
     "@types/node": "^22.10.2",
     "tsup": "^8.3.5",
     "typescript": "^5.7.2"
+  },
+  "author": "Full Stack Tech LLC",
+  "homepage": "https://github.com/Full-Stack-Tech/passwordless-auth#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Full-Stack-Tech/passwordless-auth.git",
+    "directory": "packages/gateway"
+  },
+  "bugs": {
+    "url": "https://github.com/Full-Stack-Tech/passwordless-auth/issues"
+  },
+  "keywords": [
+    "authentication",
+    "auth",
+    "passwordless",
+    "passkey",
+    "webauthn",
+    "magic-link",
+    "2fa",
+    "totp",
+    "otp",
+    "session",
+    "cloudflare",
+    "workers",
+    "d1",
+    "self-hosted",
+    "forward-auth"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

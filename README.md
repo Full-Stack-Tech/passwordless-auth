@@ -46,20 +46,32 @@ No password hashing, no OAuth-app dance required, no owner who can change the te
 | Package | Status | Purpose |
 | --- | --- | --- |
 | `@passwordless-auth/core` | ✅ built | Runtime-agnostic engine + Fetch handler |
-| `@passwordless-auth/storage-sql` | ✅ built | D1 · `node:sqlite` · `bun:sqlite` drivers |
+| `@passwordless-auth/storage-sql` | ✅ built | D1 · `node:sqlite` · `bun:sqlite` · **Postgres** drivers |
 | `@passwordless-auth/email` | ✅ built | Cloudflare Email · Resend · Mailgun |
+| `@passwordless-auth/email-smtp` | ✅ built | SMTP (nodemailer), Node-only |
 | `@passwordless-auth/react` | ✅ built | `<AuthGate>` · `<PasswordlessLogin>` · `useAuth()` · headless `./client` |
 | `@passwordless-auth/gateway` | ✅ built | Caddy/nginx/Traefik forward-auth server |
+| `@passwordless-auth/cli` | ✅ built | `passwordless-auth init` · `secret` · `schema` |
 
 Examples: [`examples/worker-d1`](examples/worker-d1) (Cloudflare Worker on D1) ·
 [`examples/homelab-gateway`](examples/homelab-gateway) (Caddy forward-auth SSO).
 
-Every flow is verified on the real runtime: magic-link → email-OTP → session and
+Every flow is verified on real runtimes: magic-link → email-OTP → session and
 passkey register + usernameless login (Workers+D1 via curl; passkeys via a
-Playwright virtual authenticator), plus the gateway's `/verify` + JWT.
+Playwright virtual authenticator); the gateway's `/verify` + JWT; and the full
+flow against **real PostgreSQL 17**. **12 tests, all green.**
 
-Still to come: SMTP (nodemailer) + Postgres adapters, a `npx` CLI installer, and
-publish — see the roadmap.
+## Scaffold a project
+
+```bash
+npx @passwordless-auth/cli init --target worker --storage d1 --email cloudflare
+npx @passwordless-auth/cli secret     # mint AUTH_SECRET
+npx @passwordless-auth/cli schema     # print the SQL
+```
+
+> **Pre-publish:** package scope `@passwordless-auth/*` is a placeholder — pick the
+> final name, then `bun publish` each package (bun rewrites `workspace:*` to real
+> versions; npm does not).
 
 ## Quick taste (core)
 

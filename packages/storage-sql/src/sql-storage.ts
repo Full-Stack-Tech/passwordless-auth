@@ -20,29 +20,33 @@ export interface SqlStorage extends StorageAdapter {
 export function createSqlStorage(driver: SqlDriver): SqlStorage {
   const b = (v: boolean) => (v ? 1 : 0);
 
+  // Postgres returns BIGINT columns as strings (to avoid precision loss) while
+  // SQLite returns numbers; Number() normalizes both. Booleans are INTEGER 0/1.
+  const n = (v: unknown) => Number(v);
+
   const toUser = (r: any): User => ({
     id: r.id,
     email: r.email,
     emailVerified: !!r.email_verified,
     displayName: r.display_name ?? null,
     totpEnabled: !!r.totp_enabled,
-    createdAt: r.created_at,
+    createdAt: n(r.created_at),
   });
   const toCredential = (r: any): Credential => ({
     id: r.id,
     userId: r.user_id,
     publicKey: r.public_key,
-    counter: r.counter,
+    counter: n(r.counter),
     transports: r.transports ? JSON.parse(r.transports) : undefined,
     deviceName: r.device_name ?? null,
-    createdAt: r.created_at,
-    lastUsedAt: r.last_used_at ?? null,
+    createdAt: n(r.created_at),
+    lastUsedAt: r.last_used_at == null ? null : n(r.last_used_at),
   });
   const toSession = (r: any): Session => ({
     id: r.id,
     userId: r.user_id,
-    expiresAt: r.expires_at,
-    createdAt: r.created_at,
+    expiresAt: n(r.expires_at),
+    createdAt: n(r.created_at),
     mfaSatisfied: !!r.mfa_satisfied,
     ip: r.ip ?? null,
     userAgent: r.user_agent ?? null,
@@ -52,9 +56,9 @@ export function createSqlStorage(driver: SqlDriver): SqlStorage {
     identifier: r.identifier,
     type: r.type,
     hash: r.hash,
-    expiresAt: r.expires_at,
-    attempts: r.attempts,
-    createdAt: r.created_at,
+    expiresAt: n(r.expires_at),
+    attempts: n(r.attempts),
+    createdAt: n(r.created_at),
     data: r.data ?? null,
   });
   const toTotp = (r: any): TotpSecret => ({
@@ -62,7 +66,7 @@ export function createSqlStorage(driver: SqlDriver): SqlStorage {
     secret: r.secret,
     verified: !!r.verified,
     recoveryCodes: JSON.parse(r.recovery_codes),
-    createdAt: r.created_at,
+    createdAt: n(r.created_at),
   });
 
   return {
@@ -171,7 +175,7 @@ export function createSqlStorage(driver: SqlDriver): SqlStorage {
     async incrementVerificationAttempts(id) {
       await driver.run(`UPDATE pa_verifications SET attempts = attempts + 1 WHERE id = ?`, [id]);
       const r = await driver.get<{ attempts: number }>(`SELECT attempts FROM pa_verifications WHERE id = ?`, [id]);
-      return r?.attempts ?? Infinity;
+      return r == null ? Infinity : Number(r.attempts);
     },
     async deleteVerification(id) {
       await driver.run(`DELETE FROM pa_verifications WHERE id = ?`, [id]);
@@ -201,7 +205,7 @@ export function createSqlStorage(driver: SqlDriver): SqlStorage {
         `SELECT count, reset_at FROM pa_rate_limits WHERE key = ?`,
         [key],
       );
-      if (!cur || cur.reset_at < now) {
+      if (!cur || Number(cur.reset_at) < now) {
         const resetAt = now + windowMs;
         await driver.run(
           `INSERT INTO pa_rate_limits (key, count, reset_at) VALUES (?, 1, ?)
@@ -211,7 +215,7 @@ export function createSqlStorage(driver: SqlDriver): SqlStorage {
         return { count: 1, resetAt };
       }
       await driver.run(`UPDATE pa_rate_limits SET count = count + 1 WHERE key = ?`, [key]);
-      return { count: cur.count + 1, resetAt: cur.reset_at };
+      return { count: Number(cur.count) + 1, resetAt: Number(cur.reset_at) };
     },
   };
 }

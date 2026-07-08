@@ -78,3 +78,36 @@ export function sqliteDriver(db: SyncDbLike): SqlDriver {
     },
   };
 }
+
+// ---- Postgres --------------------------------------------------------------
+
+interface PgLike {
+  query(text: string, values?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>;
+}
+
+/** Works with `node-postgres` (a `pg.Pool`/`Client`) or any client exposing
+ *  `query(text, values)`. Rewrites `?` placeholders to Postgres `$1..$n`. Our
+ *  queries never contain a literal `?`, so the sequential rewrite is safe. */
+export function pgDriver(client: PgLike): SqlDriver {
+  const toPg = (sql: string): string => {
+    let i = 0;
+    return sql.replace(/\?/g, () => `$${++i}`);
+  };
+  return {
+    async run(sql, params = []) {
+      await client.query(toPg(sql), params);
+    },
+    async get<T>(sql: string, params: unknown[] = []) {
+      const { rows } = await client.query(toPg(sql), params);
+      return ((rows[0] as T) ?? null);
+    },
+    async all<T>(sql: string, params: unknown[] = []) {
+      const { rows } = await client.query(toPg(sql), params);
+      return rows as T[];
+    },
+    async exec(sql) {
+      // DDL has no bound params; run as-is.
+      await client.query(sql);
+    },
+  };
+}

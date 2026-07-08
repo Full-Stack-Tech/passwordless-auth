@@ -1,15 +1,20 @@
 {
   "name": "@passwordless-auth/email",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Email adapters for @passwordless-auth/core — Cloudflare Email (binding + REST), Resend, Mailgun. Fetch-based, zero runtime dependencies.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit"
@@ -21,5 +26,38 @@
     "@passwordless-auth/core": "workspace:*",
     "tsup": "^8.3.5",
     "typescript": "^5.7.2"
+  },
+  "author": "Full Stack Tech LLC",
+  "homepage": "https://github.com/Full-Stack-Tech/passwordless-auth#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Full-Stack-Tech/passwordless-auth.git",
+    "directory": "packages/email"
+  },
+  "bugs": {
+    "url": "https://github.com/Full-Stack-Tech/passwordless-auth/issues"
+  },
+  "keywords": [
+    "authentication",
+    "auth",
+    "passwordless",
+    "passkey",
+    "webauthn",
+    "magic-link",
+    "2fa",
+    "totp",
+    "otp",
+    "session",
+    "cloudflare",
+    "workers",
+    "d1",
+    "self-hosted",
+    "forward-auth"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }
