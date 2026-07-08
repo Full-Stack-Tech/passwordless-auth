@@ -1,0 +1,15 @@
+{
+  "name": "example-homelab-gateway",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@passwordless-auth/core": "workspace:*",
+    "@passwordless-auth/email": "workspace:*",
+    "@passwordless-auth/gateway": "workspace:*",
+    "@passwordless-auth/storage-sql": "workspace:*"
+  }
+}

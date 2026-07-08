@@ -1,0 +1,32 @@
+# Homelab passwordless SSO with Caddy + @passwordless-auth/gateway.
+#
+# The gateway runs as a plain Node service (server.mjs) on :9099. Every protected
+# site delegates auth to it via `forward_auth`. Authenticated -> Caddy forwards
+# the request plus identity headers; not -> the gateway's 302 sends the browser
+# to the login page, and it returns to where it was headed after signing in.
+
+# The auth service itself (login page + passkey/magic-link/OTP endpoints).
+auth.lab.example.com {
+	reverse_proxy localhost:9099
+}
+
+# A snippet every protected service reuses.
+(passwordless) {
+	forward_auth localhost:9099 {
+		uri /verify
+		# Copy the identity the gateway resolved onto the upstream request.
+		copy_headers Remote-User Remote-Email Remote-Name X-Auth-Token
+	}
+}
+
+# Example: protect Uptime Kuma. Add `import passwordless` to any site block.
+uptime.lab.example.com {
+	import passwordless
+	reverse_proxy localhost:3001
+}
+
+# Example: protect Grafana.
+grafana.lab.example.com {
+	import passwordless
+	reverse_proxy localhost:3000
+}

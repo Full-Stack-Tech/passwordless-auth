@@ -1,0 +1,32 @@
+{
+  "name": "@passwordless-auth/gateway",
+  "version": "0.0.0",
+  "description": "Passwordless forward-auth gateway for Caddy / nginx / Traefik. Protect any self-hosted service with passkeys + magic links — zero per-service code.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build:client": "bun build src/client/login.ts --outfile dist/login.js --target browser --minify",
+    "build": "tsup && bun run build:client",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "jose": "^5.9.6"
+  },
+  "peerDependencies": {
+    "@passwordless-auth/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@passwordless-auth/core": "workspace:*",
+    "@passwordless-auth/react": "workspace:*",
+    "@passwordless-auth/storage-sql": "workspace:*",
+    "@types/node": "^22.10.2",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2"
+  }
+}

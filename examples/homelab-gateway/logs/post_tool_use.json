@@ -1,0 +1,141 @@
+[
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/examples/homelab-gateway",
+    "prompt_id": "70b7e4d5-9ece-4af5-8057-10c2b1e2915e",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "cd /Users/jbwashington/Developer/projects/passwordless-auth/examples/homelab-gateway\nSP=/private/tmp/claude-501/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c/scratchpad\nAUTH_SECRET=local-homelab-secret-0123456789abcd AUTH_ORIGIN=http://localhost:9099 COOKIE_DOMAIN=localhost RP_ID=localhost DB_PATH=\"$SP/gateway.db\" ALLOWED_EMAILS=\"@lab.example.com\" node server.mjs > \"$SP/gateway.log\" 2>&1 &\necho \"started pid $!\"; sleep 2\necho \"=== log ===\" && tail -4 \"$SP/gateway.log\"\necho \"=== unauth /verify (expect 302 -> login) ===\"\ncurl -s -o /dev/null -w \"status=%{http_code} loc=%{redirect_url}\\n\" -H \"x-forwarded-proto: https\" -H \"x-forwarded-host: grafana.lab.example.com\" -H \"x-forwarded-uri: /dash\" http://localhost:9099/verify\necho \"=== GET / (login page) ===\"\ncurl -s http://localhost:9099/ | grep -o \"<title>[^<]*</title>\"\necho \"=== GET /_pa/login.js (bundle) ===\"\ncurl -s -o /dev/null -w \"status=%{http_code} type=%{content_type} size=%{size_download}\\n\" http://localhost:9099/_pa/login.js",
+      "description": "Boot Node gateway and smoke-test HTTP endpoints"
+    },
+    "tool_response": {
+      "stdout": "started pid 98504\n=== log ===\n[gateway] listening on http://0.0.0.0:9099\n=== unauth /verify (expect 302 -> login) ===\nstatus=302 loc=http://localhost:9099/?rd=https%3A%2F%2Fgrafana.lab.example.com%2Fdash\n=== GET / (login page) ===\n<title>Homelab \u2014 Sign in</title>\n=== GET /_pa/login.js (bundle) ===\nstatus=200 type=text/javascript; charset=utf-8 size=11004",
+      "stderr": "",
+      "interrupted": false,
+      "isImage": false,
+      "noOutputExpected": false
+    },
+    "tool_use_id": "toolu_01WSCJic2gFaCnuEmikFuNfz",
+    "duration_ms": 2055
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/examples/homelab-gateway",
+    "prompt_id": "70b7e4d5-9ece-4af5-8057-10c2b1e2915e",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "pkill -f \"node server.mjs\" 2>/dev/null; echo \"gateway stopped\"",
+      "description": "Stop the Node gateway"
+    },
+    "tool_response": {
+      "stdout": "gateway stopped",
+      "stderr": "",
+      "interrupted": false,
+      "isImage": false,
+      "noOutputExpected": false
+    },
+    "tool_use_id": "toolu_01N7i5JuFmvmdk8qETN1Uwpp",
+    "duration_ms": 29
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/examples/homelab-gateway",
+    "prompt_id": "70b7e4d5-9ece-4af5-8057-10c2b1e2915e",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway/README.md",
+      "content": "# @passwordless-auth/gateway\n\nPasswordless **forward-auth** for self-hosted services. Runs as a plain Node\nservice; put it behind Caddy / nginx / Traefik and every protected site requires\na **passkey or magic link** \u2014 with zero code in the services themselves. A\nsimpler, passwordless-first alternative to Authelia / Authentik.\n\nSovereign end to end: `node:sqlite` (or Postgres/D1) for storage, WebCrypto for\nauth, `jose` for the forwarded identity token. No external database, no hosted\nauth provider.\n\n## How it works\n\n```\n              \u250c\u2500 authenticated \u2500\u2192 200 + Remote-User / Remote-Email / X-Auth-Token\nBrowser \u2192 Caddy \u2500forward_auth\u2192 gateway /verify\n              \u2514\u2500 not \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2192 302 \u2192 auth.lab.example.com login \u2192 back to where you were\n```\n\nThe session cookie is scoped to the parent domain (`.lab.example.com`), so\n`grafana.lab.example.com`'s forward-auth subrequest carries the cookie set when\nyou signed in at `auth.lab.example.com`. One sign-in, every service.\n\n## Run it\n\n```js\nimport { createGateway, defaultLoginScript, serve } from \"@passwordless-auth/gateway\";\nimport { createSqlStorage, sqliteDriver } from \"@passwordless-auth/storage-sql\";\nimport { resendEmail } from \"@passwordless-auth/email\";\nimport { DatabaseSync } from \"node:sqlite\";\n\nconst storage = createSqlStorage(sqliteDriver(new DatabaseSync(\"./gateway.db\")));\nawait storage.migrate();\n\nconst gateway = createGateway({\n  storage,\n  email: resendEmail({ apiKey: process.env.RESEND_API_KEY, from: \"auth@lab.example.com\" }),\n  secret: process.env.AUTH_SECRET,\n  rpID: \"lab.example.com\",\n  rpName: \"Homelab\",\n  origin: \"https://auth.lab.example.com\",\n  cookieDomain: \".lab.example.com\",           // shared across protected subdomains\n  allowedEmails: [\"@lab.example.com\"],          // who may pass\n  magicLink: { from: \"auth@lab.example.com\" },\n  jwt: { ttlSeconds: 300 },                     // signed identity for backends\n  loginScript: defaultLoginScript,\n});\n\nserve(gateway, { port: 9099, host: \"0.0.0.0\" });\n```\n\n## Caddy\n\n```caddyfile\nauth.lab.example.com { reverse_proxy localhost:9099 }\n\n(passwordless) {\n  forward_auth localhost:9099 {\n    uri /verify\n    copy_headers Remote-User Remote-Email Remote-Name X-Auth-Token\n  }\n}\n\ngrafana.lab.example.com {\n  import passwordless\n  reverse_proxy localhost:3000\n}\n```\n\nSee [`examples/homelab-gateway`](../../examples/homelab-gateway) for a complete,\nrunnable setup.\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway/README.md",
+      "content": "# @passwordless-auth/gateway\n\nPasswordless **forward-auth** for self-hosted services. Runs as a plain Node\nservice; put it behind Caddy / nginx / Traefik and every protected site requires\na **passkey or magic link** \u2014 with zero code in the services themselves. A\nsimpler, passwordless-first alternative to Authelia / Authentik.\n\nSovereign end to end: `node:sqlite` (or Postgres/D1) for storage, WebCrypto for\nauth, `jose` for the forwarded identity token. No external database, no hosted\nauth provider.\n\n## How it works\n\n```\n              \u250c\u2500 authenticated \u2500\u2192 200 + Remote-User / Remote-Email / X-Auth-Token\nBrowser \u2192 Caddy \u2500forward_auth\u2192 gateway /verify\n              \u2514\u2500 not \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2192 302 \u2192 auth.lab.example.com login \u2192 back to where you were\n```\n\nThe session cookie is scoped to the parent domain (`.lab.example.com`), so\n`grafana.lab.example.com`'s forward-auth subrequest carries the cookie set when\nyou signed in at `auth.lab.example.com`. One sign-in, every service.\n\n## Run it\n\n```js\nimport { createGateway, defaultLoginScript, serve } from \"@passwordless-auth/gateway\";\nimport { createSqlStorage, sqliteDriver } from \"@passwordless-auth/storage-sql\";\nimport { resendEmail } from \"@passwordless-auth/email\";\nimport { DatabaseSync } from \"node:sqlite\";\n\nconst storage = createSqlStorage(sqliteDriver(new DatabaseSync(\"./gateway.db\")));\nawait storage.migrate();\n\nconst gateway = createGateway({\n  storage,\n  email: resendEmail({ apiKey: process.env.RESEND_API_KEY, from: \"auth@lab.example.com\" }),\n  secret: process.env.AUTH_SECRET,\n  rpID: \"lab.example.com\",\n  rpName: \"Homelab\",\n  origin: \"https://auth.lab.example.com\",\n  cookieDomain: \".lab.example.com\",           // shared across protected subdomains\n  allowedEmails: [\"@lab.example.com\"],          // who may pass\n  magicLink: { from: \"auth@lab.example.com\" },\n  jwt: { ttlSeconds: 300 },                     // signed identity for backends\n  loginScript: defaultLoginScript,\n});\n\nserve(gateway, { port: 9099, host: \"0.0.0.0\" });\n```\n\n## Caddy\n\n```caddyfile\nauth.lab.example.com { reverse_proxy localhost:9099 }\n\n(passwordless) {\n  forward_auth localhost:9099 {\n    uri /verify\n    copy_headers Remote-User Remote-Email Remote-Name X-Auth-Token\n  }\n}\n\ngrafana.lab.example.com {\n  import passwordless\n  reverse_proxy localhost:3000\n}\n```\n\nSee [`examples/homelab-gateway`](../../examples/homelab-gateway) for a complete,\nrunnable setup.\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_01XkqKn83xo92BAf38se93ue",
+    "duration_ms": 8
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/examples/homelab-gateway",
+    "prompt_id": "70b7e4d5-9ece-4af5-8057-10c2b1e2915e",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/README.md",
+      "old_string": "| `@passwordless-auth/core` | \u2705 built | Runtime-agnostic engine + Fetch handler |\n| `@passwordless-auth/react` | \u23f3 | `<PasswordlessLogin/>` + hooks |\n| `@passwordless-auth/gateway` | \u23f3 | Caddy/nginx forward-auth server |\n| `adapters-storage/*` | \u23f3 | D1 \u00b7 SQLite \u00b7 Postgres \u00b7 KV |\n| `adapters-email/*` | \u23f3 | Cloudflare Email \u00b7 Resend \u00b7 SMTP \u00b7 Mailgun |",
+      "new_string": "| `@passwordless-auth/core` | \u2705 built | Runtime-agnostic engine + Fetch handler |\n| `@passwordless-auth/storage-sql` | \u2705 built | D1 \u00b7 `node:sqlite` \u00b7 `bun:sqlite` drivers |\n| `@passwordless-auth/email` | \u2705 built | Cloudflare Email \u00b7 Resend \u00b7 Mailgun |\n| `@passwordless-auth/react` | \u2705 built | `<AuthGate>` \u00b7 `<PasswordlessLogin>` \u00b7 `useAuth()` \u00b7 headless `./client` |\n| `@passwordless-auth/gateway` | \u2705 built | Caddy/nginx/Traefik forward-auth server |\n\nExamples: [`examples/worker-d1`](examples/worker-d1) (Cloudflare Worker on D1) \u00b7\n[`examples/homelab-gateway`](examples/homelab-gateway) (Caddy forward-auth SSO).\n\nEvery flow is verified on the real runtime: magic-link \u2192 email-OTP \u2192 session and\npasskey register + usernameless login (Workers+D1 via curl; passkeys via a\nPlaywright virtual authenticator), plus the gateway's `/verify` + JWT.\n\nStill to come: SMTP (nodemailer) + Postgres adapters, a `npx` CLI installer, and\npublish \u2014 see the roadmap.",
+      "replace_all": false
+    },
+    "tool_response": {
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/README.md",
+      "oldString": "| `@passwordless-auth/core` | \u2705 built | Runtime-agnostic engine + Fetch handler |\n| `@passwordless-auth/react` | \u23f3 | `<PasswordlessLogin/>` + hooks |\n| `@passwordless-auth/gateway` | \u23f3 | Caddy/nginx forward-auth server |\n| `adapters-storage/*` | \u23f3 | D1 \u00b7 SQLite \u00b7 Postgres \u00b7 KV |\n| `adapters-email/*` | \u23f3 | Cloudflare Email \u00b7 Resend \u00b7 SMTP \u00b7 Mailgun |",
+      "newString": "| `@passwordless-auth/core` | \u2705 built | Runtime-agnostic engine + Fetch handler |\n| `@passwordless-auth/storage-sql` | \u2705 built | D1 \u00b7 `node:sqlite` \u00b7 `bun:sqlite` drivers |\n| `@passwordless-auth/email` | \u2705 built | Cloudflare Email \u00b7 Resend \u00b7 Mailgun |\n| `@passwordless-auth/react` | \u2705 built | `<AuthGate>` \u00b7 `<PasswordlessLogin>` \u00b7 `useAuth()` \u00b7 headless `./client` |\n| `@passwordless-auth/gateway` | \u2705 built | Caddy/nginx/Traefik forward-auth server |\n\nExamples: [`examples/worker-d1`](examples/worker-d1) (Cloudflare Worker on D1) \u00b7\n[`examples/homelab-gateway`](examples/homelab-gateway) (Caddy forward-auth SSO).\n\nEvery flow is verified on the real runtime: magic-link \u2192 email-OTP \u2192 session and\npasskey register + usernameless login (Workers+D1 via curl; passkeys via a\nPlaywright virtual authenticator), plus the gateway's `/verify` + JWT.\n\nStill to come: SMTP (nodemailer) + Postgres adapters, a `npx` CLI installer, and\npublish \u2014 see the roadmap.",
+      "originalFile": "# passwordless-auth\n\n**Sovereign, passwordless authentication you own.** Passkeys + magic links with\nemail 2FA, and nothing you don't control. Drop it into any React, Astro,\nNext/OpenNext app \u2014 or run it as a forward-auth gateway in front of your\nself-hosted services. Runs on Node, Bun, Deno, and Cloudflare Workers.\n\n> Auth you *own* \u2014 no hosted provider, no per-MAU pricing, and **no platform\n> owner in your dependency tree.**\n\n## Why it exists\n\nEvery internal tool and SaaS needs the same thing: let real people in, securely,\nwithout passwords. The usual answers are a hosted service you rent (Auth0, Clerk),\nor a library a competitor just acquired. This is neither \u2014 it's a small, auditable\ncore you drop in and keep.\n\n## Sovereign by design\n\nThe entire auth surface hides behind one stable API (`createAuth()`), so the\nengine underneath is swappable. The dependency budget is deliberately tiny:\n\n| Concern | What we use | Governance |\n| --- | --- | --- |\n| Passkeys / WebAuthn | [`@simplewebauthn/server`](https://simplewebauthn.dev) | community, MIT \u2014 the one thing you should never hand-roll |\n| TOTP (optional 2FA) | [`otpauth`](https://github.com/hectorm/otpauth) | zero-dependency, edge-first |\n| Sessions, magic links, OTP, HMAC | **WebCrypto** | no dependency at all |\n\nNo password hashing, no OAuth-app dance required, no owner who can change the terms.\n\n## Features\n\n- \ud83d\udd11 **Passkeys** (discoverable/usernameless WebAuthn) \u2014 the primary factor\n- \u2709\ufe0f **Magic links** with a **one-time email code (2FA)** on link access\n- \ud83d\udcf1 Optional **TOTP** authenticator 2FA + recovery codes\n- \ud83c\udf6a Opaque, **revocable** server-side sessions (not stateless JWTs)\n- \ud83d\udee1\ufe0f Rate limiting, single-use attempt-capped codes, constant-time compares,\n  no account enumeration, email allowlist gate\n- \ud83d\udd0c Pluggable **storage** (D1 \u00b7 SQLite \u00b7 Postgres \u00b7 KV) and **email**\n  (Cloudflare Email \u00b7 Resend \u00b7 SMTP \u00b7 Mailgun)\n- \ud83c\udf10 Optional **forward-auth gateway** for Caddy / nginx / Traefik \u2014 protect any\n  self-hosted service with zero per-service code\n\n## Packages\n\n| Package | Status | Purpose |\n| --- | --- | --- |\n| `@passwordless-auth/core` | \u2705 built | Runtime-agnostic engine + Fetch handler |\n| `@passwordless-auth/react` | \u23f3 | `<PasswordlessLogin/>` + hooks |\n| `@passwordless-auth/gateway` | \u23f3 | Caddy/nginx forward-auth server |\n| `adapters-storage/*` | \u23f3 | D1 \u00b7 SQLite \u00b7 Postgres \u00b7 KV |\n| `adapters-email/*` | \u23f3 | Cloudflare Email \u00b7 Resend \u00b7 SMTP \u00b7 Mailgun |\n\n## Quick taste (core)\n\n```ts\nimport { createAuth } from \"@passwordless-auth/core\";\n\nconst auth = createAuth({\n  storage, email,                       // your adapters\n  secret: env.AUTH_SECRET,\n  rpID: \"example.com\",\n  rpName: \"Example\",\n  origin: \"https://example.com\",\n  magicLink: { from: \"auth@example.com\" },\n  secondFactor: \"otp\",                  // email code as the link's 2FA step\n  allowedEmails: [\"@example.com\"],      // optional private gate\n});\n\n// Mount on your routes \u2014 one handler owns /api/auth/*\nexport default {\n  async fetch(request) {\n    return (await auth.handler(request)) ?? serveApp(request);\n  },\n};\n\n// Anywhere in your app:\nconst who = await auth.getSession(request); // { session, user } | null\n```\n\n> Package scope `@passwordless-auth/*` is a placeholder \u2014 rename before publish.\n\n## License\n\nMIT.\n",
+      "structuredPatch": [
+        {
+          "oldStart": 46,
+          "oldLines": 11,
+          "newStart": 46,
+          "newLines": 21,
+          "lines": [
+            " | Package | Status | Purpose |",
+            " | --- | --- | --- |",
+            " | `@passwordless-auth/core` | \u2705 built | Runtime-agnostic engine + Fetch handler |",
+            "-| `@passwordless-auth/react` | \u23f3 | `<PasswordlessLogin/>` + hooks |",
+            "-| `@passwordless-auth/gateway` | \u23f3 | Caddy/nginx forward-auth server |",
+            "-| `adapters-storage/*` | \u23f3 | D1 \u00b7 SQLite \u00b7 Postgres \u00b7 KV |",
+            "-| `adapters-email/*` | \u23f3 | Cloudflare Email \u00b7 Resend \u00b7 SMTP \u00b7 Mailgun |",
+            "+| `@passwordless-auth/storage-sql` | \u2705 built | D1 \u00b7 `node:sqlite` \u00b7 `bun:sqlite` drivers |",
+            "+| `@passwordless-auth/email` | \u2705 built | Cloudflare Email \u00b7 Resend \u00b7 Mailgun |",
+            "+| `@passwordless-auth/react` | \u2705 built | `<AuthGate>` \u00b7 `<PasswordlessLogin>` \u00b7 `useAuth()` \u00b7 headless `./client` |",
+            "+| `@passwordless-auth/gateway` | \u2705 built | Caddy/nginx/Traefik forward-auth server |",
+            " ",
+            "+Examples: [`examples/worker-d1`](examples/worker-d1) (Cloudflare Worker on D1) \u00b7",
+            "+[`examples/homelab-gateway`](examples/homelab-gateway) (Caddy forward-auth SSO).",
+            "+",
+            "+Every flow is verified on the real runtime: magic-link \u2192 email-OTP \u2192 session and",
+            "+passkey register + usernameless login (Workers+D1 via curl; passkeys via a",
+            "+Playwright virtual authenticator), plus the gateway's `/verify` + JWT.",
+            "+",
+            "+Still to come: SMTP (nodemailer) + Postgres adapters, a `npx` CLI installer, and",
+            "+publish \u2014 see the roadmap.",
+            "+",
+            " ## Quick taste (core)",
+            " ",
+            " ```ts"
+          ]
+        }
+      ],
+      "userModified": false,
+      "replaceAll": false
+    },
+    "tool_use_id": "toolu_01YSCVAf4ELAaxeSmjJoToxU",
+    "duration_ms": 7
+  }
+]

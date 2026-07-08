@@ -46,10 +46,20 @@ No password hashing, no OAuth-app dance required, no owner who can change the te
 | Package | Status | Purpose |
 | --- | --- | --- |
 | `@passwordless-auth/core` | ✅ built | Runtime-agnostic engine + Fetch handler |
-| `@passwordless-auth/react` | ⏳ | `<PasswordlessLogin/>` + hooks |
-| `@passwordless-auth/gateway` | ⏳ | Caddy/nginx forward-auth server |
-| `adapters-storage/*` | ⏳ | D1 · SQLite · Postgres · KV |
-| `adapters-email/*` | ⏳ | Cloudflare Email · Resend · SMTP · Mailgun |
+| `@passwordless-auth/storage-sql` | ✅ built | D1 · `node:sqlite` · `bun:sqlite` drivers |
+| `@passwordless-auth/email` | ✅ built | Cloudflare Email · Resend · Mailgun |
+| `@passwordless-auth/react` | ✅ built | `<AuthGate>` · `<PasswordlessLogin>` · `useAuth()` · headless `./client` |
+| `@passwordless-auth/gateway` | ✅ built | Caddy/nginx/Traefik forward-auth server |
+
+Examples: [`examples/worker-d1`](examples/worker-d1) (Cloudflare Worker on D1) ·
+[`examples/homelab-gateway`](examples/homelab-gateway) (Caddy forward-auth SSO).
+
+Every flow is verified on the real runtime: magic-link → email-OTP → session and
+passkey register + usernameless login (Workers+D1 via curl; passkeys via a
+Playwright virtual authenticator), plus the gateway's `/verify` + JWT.
+
+Still to come: SMTP (nodemailer) + Postgres adapters, a `npx` CLI installer, and
+publish — see the roadmap.
 
 ## Quick taste (core)
 

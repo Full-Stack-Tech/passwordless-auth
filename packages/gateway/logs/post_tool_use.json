@@ -1,0 +1,366 @@
+[
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway",
+    "prompt_id": "70b7e4d5-9ece-4af5-8057-10c2b1e2915e",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "bun install 2>&1 | tail -3\ncd packages/gateway && echo \"=== typecheck ===\" && bunx tsc --noEmit 2>&1 | head -20 && echo \"TS OK\"",
+      "description": "Install jose and typecheck gateway"
+    },
+    "tool_response": {
+      "stdout": "Saved lockfile\n\n2 packages installed [588.00ms]\n=== typecheck ===\nsrc/serve.ts(54,46): error TS2322: Type 'Uint8Array<ArrayBufferLike> | undefined' is not assignable to type 'BodyInit | null | undefined'.\n  Type 'Uint8Array<ArrayBufferLike>' is not assignable to type 'BodyInit | null | undefined'.\n    Type 'Uint8Array<ArrayBufferLike>' is missing the following properties from type 'URLSearchParams': size, append, delete, get, and 2 more.\nTS OK",
+      "stderr": "",
+      "interrupted": false,
+      "isImage": false,
+      "noOutputExpected": false
+    },
+    "tool_use_id": "toolu_01A8r4UKMWCyXngUFDbtaKKs",
+    "duration_ms": 1272
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway",
+    "prompt_id": "70b7e4d5-9ece-4af5-8057-10c2b1e2915e",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway/src/serve.ts",
+      "old_string": "  return new Request(url, { method, headers, body });",
+      "new_string": "  return new Request(url, { method, headers, body: body as BodyInit | undefined });",
+      "replace_all": false
+    },
+    "tool_response": {
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway/src/serve.ts",
+      "oldString": "  return new Request(url, { method, headers, body });",
+      "newString": "  return new Request(url, { method, headers, body: body as BodyInit | undefined });",
+      "originalFile": "import { createServer, type IncomingMessage, type Server, type ServerResponse } from \"node:http\";\nimport type { Gateway } from \"./gateway.js\";\n\n// Minimal node:http <-> Fetch adapter so the gateway runs as a plain Node\n// service on the homelab. No framework, no dependency.\n\nexport function serve(gateway: Gateway, opts: { port: number; host?: string }): Server {\n  const server = createServer((req, res) => {\n    void handle(gateway, req, res).catch((err) => {\n      console.error(\"[gateway] request error:\", err);\n      if (!res.headersSent) res.writeHead(500);\n      res.end(\"Internal error\");\n    });\n  });\n  server.listen(opts.port, opts.host);\n  console.log(`[gateway] listening on http://${opts.host ?? \"0.0.0.0\"}:${opts.port}`);\n  return server;\n}\n\nasync function handle(gateway: Gateway, req: IncomingMessage, res: ServerResponse): Promise<void> {\n  const request = await toRequest(req);\n  const response = await gateway.handler(request);\n\n  const headers: Record<string, string | string[]> = {};\n  response.headers.forEach((value, key) => {\n    if (key.toLowerCase() !== \"set-cookie\") headers[key] = value;\n  });\n  const setCookie = response.headers.getSetCookie?.() ?? [];\n  if (setCookie.length) headers[\"set-cookie\"] = setCookie;\n\n  res.writeHead(response.status, headers);\n  const body = response.body ? Buffer.from(await response.arrayBuffer()) : undefined;\n  res.end(body);\n}\n\nasync function toRequest(req: IncomingMessage): Promise<Request> {\n  const host = req.headers.host ?? \"gateway.local\";\n  const url = `http://${host}${req.url ?? \"/\"}`;\n\n  const headers = new Headers();\n  for (const [k, v] of Object.entries(req.headers)) {\n    if (Array.isArray(v)) v.forEach((x) => headers.append(k, x));\n    else if (v != null) headers.set(k, v);\n  }\n\n  let body: Uint8Array | undefined;\n  const method = req.method ?? \"GET\";\n  if (method !== \"GET\" && method !== \"HEAD\") {\n    const chunks: Buffer[] = [];\n    for await (const chunk of req) chunks.push(chunk as Buffer);\n    body = new Uint8Array(Buffer.concat(chunks));\n  }\n\n  return new Request(url, { method, headers, body });\n}\n",
+      "structuredPatch": [
+        {
+          "oldStart": 51,
+          "oldLines": 5,
+          "newStart": 51,
+          "newLines": 5,
+          "lines": [
+            "     body = new Uint8Array(Buffer.concat(chunks));",
+            "   }",
+            " ",
+            "-  return new Request(url, { method, headers, body });",
+            "+  return new Request(url, { method, headers, body: body as BodyInit | undefined });",
+            " }"
+          ]
+        }
+      ],
+      "userModified": false,
+      "replaceAll": false
+    },
+    "tool_use_id": "toolu_01YbRB4BSPZex5EGECbDjkYz",
+    "duration_ms": 8
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway",
+    "prompt_id": "70b7e4d5-9ece-4af5-8057-10c2b1e2915e",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "cd /Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway\nbunx tsc --noEmit && echo \"=== TS OK ===\" && bun run build 2>&1 | tail -6 && echo \"=== dist ===\" && ls -la dist/ | awk '{print $5, $9}'",
+      "description": "Typecheck and build gateway server + client bundle"
+    },
+    "tool_response": {
+      "stdout": "=== TS OK ===\nDTS dist/index.d.ts 1.73 KB\n$ bun build src/client/login.ts --outfile dist/login.js --target browser --minify\nBundled 19 modules in 7ms\n\n  login.js  11.0 KB  (entry point)\n\n=== dist ===\n \n160 .\n288 ..\n1773 index.d.ts\n7763 index.js\n11004 login.js",
+      "stderr": "",
+      "interrupted": false,
+      "isImage": false,
+      "noOutputExpected": false
+    },
+    "tool_use_id": "toolu_016UJRWieVCuJkW7qrV9Mms6",
+    "duration_ms": 1191
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway",
+    "prompt_id": "70b7e4d5-9ece-4af5-8057-10c2b1e2915e",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway/test/gateway.test.ts",
+      "content": "import { Database } from \"bun:sqlite\";\nimport { describe, expect, test } from \"bun:test\";\nimport { jwtVerify } from \"jose\";\nimport { CaptureEmail } from \"@passwordless-auth/core/testing\";\nimport { createSqlStorage, sqliteDriver } from \"@passwordless-auth/storage-sql\";\nimport { createGateway } from \"../src/index.js\";\n\nconst AUTH_ORIGIN = \"https://auth.lab.test\";\nconst SECRET = \"gateway-secret-of-good-length-123456\";\n\nasync function setup() {\n  const storage = createSqlStorage(sqliteDriver(new Database(\":memory:\")));\n  await storage.migrate();\n  const email = new CaptureEmail();\n  const gateway = createGateway({\n    storage,\n    email,\n    secret: SECRET,\n    rpID: \"lab.test\",\n    rpName: \"Homelab\",\n    origin: AUTH_ORIGIN,\n    cookieDomain: \".lab.test\",\n    allowedEmails: [\"@lab.test\"],\n    magicLink: { from: \"auth@lab.test\" },\n    jwt: { ttlSeconds: 120 },\n    loginScript: \"/* login bundle */\",\n  });\n  return { gateway, email };\n}\n\nfunction req(path: string, init: RequestInit & { cookie?: string } = {}) {\n  const headers = new Headers(init.headers);\n  headers.set(\"content-type\", \"application/json\");\n  if (init.cookie) headers.set(\"cookie\", init.cookie);\n  return new Request(AUTH_ORIGIN + path, { ...init, headers });\n}\n\nfunction cookiesFrom(res: Response, prev = \"\"): string {\n  const store: Record<string, string> = {};\n  for (const p of prev.split(\"; \").filter(Boolean)) {\n    const i = p.indexOf(\"=\");\n    store[p.slice(0, i)] = p.slice(i + 1);\n  }\n  for (const sc of res.headers.getSetCookie()) {\n    const [pair] = sc.split(\";\");\n    const i = pair!.indexOf(\"=\");\n    const k = pair!.slice(0, i);\n    const v = pair!.slice(i + 1);\n    if (v === \"\") delete store[k];\n    else store[k] = v;\n  }\n  return Object.entries(store).map(([k, v]) => `${k}=${v}`).join(\"; \");\n}\n\nasync function login(gateway: Awaited<ReturnType<typeof setup>>[\"gateway\"], email: CaptureEmail): Promise<string> {\n  await gateway.handler(req(\"/api/auth/magic-link/start\", { method: \"POST\", body: JSON.stringify({ email: \"me@lab.test\" }) }));\n  const link = /(https:\\/\\/\\S+verify\\S+)/.exec(email.last!.text)![1]!;\n  const u = new URL(link);\n  const v = await gateway.handler(req(u.pathname + u.search));\n  let cookie = cookiesFrom(v);\n  const code = /(\\d{6})/.exec(email.last!.text)![1]!;\n  const otp = await gateway.handler(req(\"/api/auth/otp/verify\", { method: \"POST\", cookie, body: JSON.stringify({ code }) }));\n  return cookiesFrom(otp, cookie);\n}\n\ndescribe(\"forward-auth gateway\", () => {\n  test(\"unauthenticated /verify redirects to the login page with a return dest\", async () => {\n    const { gateway } = await setup();\n    const res = await gateway.handler(\n      req(\"/verify\", { headers: { \"x-forwarded-proto\": \"https\", \"x-forwarded-host\": \"grafana.lab.test\", \"x-forwarded-uri\": \"/dashboards\" } }),\n    );\n    expect(res.status).toBe(302);\n    const loc = new URL(res.headers.get(\"location\")!);\n    expect(loc.origin + loc.pathname).toBe(AUTH_ORIGIN + \"/\");\n    expect(loc.searchParams.get(\"rd\")).toBe(\"https://grafana.lab.test/dashboards\");\n  });\n\n  test(\"authenticated /verify returns 200 with identity headers + a valid JWT\", async () => {\n    const { gateway, email } = await setup();\n    const cookie = await login(gateway, email);\n\n    const res = await gateway.handler(\n      req(\"/verify\", { cookie, headers: { \"x-forwarded-host\": \"grafana.lab.test\", \"x-forwarded-uri\": \"/\" } }),\n    );\n    expect(res.status).toBe(200);\n    expect(res.headers.get(\"Remote-Email\")).toBe(\"me@lab.test\");\n    expect(res.headers.get(\"Remote-User\")).toBeTruthy();\n\n    const token = res.headers.get(\"X-Auth-Token\")!;\n    const { payload } = await jwtVerify(token, new TextEncoder().encode(SECRET), { issuer: AUTH_ORIGIN });\n    expect(payload.email).toBe(\"me@lab.test\");\n    expect(payload.sub).toBe(res.headers.get(\"Remote-User\"));\n  });\n\n  test(\"serves the login page and the client bundle\", async () => {\n    const { gateway } = await setup();\n    const page = await gateway.handler(req(\"/\"));\n    expect(page.headers.get(\"content-type\")).toContain(\"text/html\");\n    expect(await page.text()).toContain(\"Sign in\");\n\n    const js = await gateway.handler(req(\"/_pa/login.js\"));\n    expect(js.headers.get(\"content-type\")).toContain(\"javascript\");\n    expect(await js.text()).toContain(\"login bundle\");\n  });\n\n  test(\"a logged-out session no longer passes /verify\", async () => {\n    const { gateway, email } = await setup();\n    let cookie = await login(gateway, email);\n    const out = await gateway.handler(req(\"/api/auth/logout\", { method: \"POST\", cookie }));\n    cookie = cookiesFrom(out, cookie);\n    const res = await gateway.handler(req(\"/verify\", { cookie, headers: { \"x-forwarded-host\": \"grafana.lab.test\" } }));\n    expect(res.status).toBe(302);\n  });\n});\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway/test/gateway.test.ts",
+      "content": "import { Database } from \"bun:sqlite\";\nimport { describe, expect, test } from \"bun:test\";\nimport { jwtVerify } from \"jose\";\nimport { CaptureEmail } from \"@passwordless-auth/core/testing\";\nimport { createSqlStorage, sqliteDriver } from \"@passwordless-auth/storage-sql\";\nimport { createGateway } from \"../src/index.js\";\n\nconst AUTH_ORIGIN = \"https://auth.lab.test\";\nconst SECRET = \"gateway-secret-of-good-length-123456\";\n\nasync function setup() {\n  const storage = createSqlStorage(sqliteDriver(new Database(\":memory:\")));\n  await storage.migrate();\n  const email = new CaptureEmail();\n  const gateway = createGateway({\n    storage,\n    email,\n    secret: SECRET,\n    rpID: \"lab.test\",\n    rpName: \"Homelab\",\n    origin: AUTH_ORIGIN,\n    cookieDomain: \".lab.test\",\n    allowedEmails: [\"@lab.test\"],\n    magicLink: { from: \"auth@lab.test\" },\n    jwt: { ttlSeconds: 120 },\n    loginScript: \"/* login bundle */\",\n  });\n  return { gateway, email };\n}\n\nfunction req(path: string, init: RequestInit & { cookie?: string } = {}) {\n  const headers = new Headers(init.headers);\n  headers.set(\"content-type\", \"application/json\");\n  if (init.cookie) headers.set(\"cookie\", init.cookie);\n  return new Request(AUTH_ORIGIN + path, { ...init, headers });\n}\n\nfunction cookiesFrom(res: Response, prev = \"\"): string {\n  const store: Record<string, string> = {};\n  for (const p of prev.split(\"; \").filter(Boolean)) {\n    const i = p.indexOf(\"=\");\n    store[p.slice(0, i)] = p.slice(i + 1);\n  }\n  for (const sc of res.headers.getSetCookie()) {\n    const [pair] = sc.split(\";\");\n    const i = pair!.indexOf(\"=\");\n    const k = pair!.slice(0, i);\n    const v = pair!.slice(i + 1);\n    if (v === \"\") delete store[k];\n    else store[k] = v;\n  }\n  return Object.entries(store).map(([k, v]) => `${k}=${v}`).join(\"; \");\n}\n\nasync function login(gateway: Awaited<ReturnType<typeof setup>>[\"gateway\"], email: CaptureEmail): Promise<string> {\n  await gateway.handler(req(\"/api/auth/magic-link/start\", { method: \"POST\", body: JSON.stringify({ email: \"me@lab.test\" }) }));\n  const link = /(https:\\/\\/\\S+verify\\S+)/.exec(email.last!.text)![1]!;\n  const u = new URL(link);\n  const v = await gateway.handler(req(u.pathname + u.search));\n  let cookie = cookiesFrom(v);\n  const code = /(\\d{6})/.exec(email.last!.text)![1]!;\n  const otp = await gateway.handler(req(\"/api/auth/otp/verify\", { method: \"POST\", cookie, body: JSON.stringify({ code }) }));\n  return cookiesFrom(otp, cookie);\n}\n\ndescribe(\"forward-auth gateway\", () => {\n  test(\"unauthenticated /verify redirects to the login page with a return dest\", async () => {\n    const { gateway } = await setup();\n    const res = await gateway.handler(\n      req(\"/verify\", { headers: { \"x-forwarded-proto\": \"https\", \"x-forwarded-host\": \"grafana.lab.test\", \"x-forwarded-uri\": \"/dashboards\" } }),\n    );\n    expect(res.status).toBe(302);\n    const loc = new URL(res.headers.get(\"location\")!);\n    expect(loc.origin + loc.pathname).toBe(AUTH_ORIGIN + \"/\");\n    expect(loc.searchParams.get(\"rd\")).toBe(\"https://grafana.lab.test/dashboards\");\n  });\n\n  test(\"authenticated /verify returns 200 with identity headers + a valid JWT\", async () => {\n    const { gateway, email } = await setup();\n    const cookie = await login(gateway, email);\n\n    const res = await gateway.handler(\n      req(\"/verify\", { cookie, headers: { \"x-forwarded-host\": \"grafana.lab.test\", \"x-forwarded-uri\": \"/\" } }),\n    );\n    expect(res.status).toBe(200);\n    expect(res.headers.get(\"Remote-Email\")).toBe(\"me@lab.test\");\n    expect(res.headers.get(\"Remote-User\")).toBeTruthy();\n\n    const token = res.headers.get(\"X-Auth-Token\")!;\n    const { payload } = await jwtVerify(token, new TextEncoder().encode(SECRET), { issuer: AUTH_ORIGIN });\n    expect(payload.email).toBe(\"me@lab.test\");\n    expect(payload.sub).toBe(res.headers.get(\"Remote-User\"));\n  });\n\n  test(\"serves the login page and the client bundle\", async () => {\n    const { gateway } = await setup();\n    const page = await gateway.handler(req(\"/\"));\n    expect(page.headers.get(\"content-type\")).toContain(\"text/html\");\n    expect(await page.text()).toContain(\"Sign in\");\n\n    const js = await gateway.handler(req(\"/_pa/login.js\"));\n    expect(js.headers.get(\"content-type\")).toContain(\"javascript\");\n    expect(await js.text()).toContain(\"login bundle\");\n  });\n\n  test(\"a logged-out session no longer passes /verify\", async () => {\n    const { gateway, email } = await setup();\n    let cookie = await login(gateway, email);\n    const out = await gateway.handler(req(\"/api/auth/logout\", { method: \"POST\", cookie }));\n    cookie = cookiesFrom(out, cookie);\n    const res = await gateway.handler(req(\"/verify\", { cookie, headers: { \"x-forwarded-host\": \"grafana.lab.test\" } }));\n    expect(res.status).toBe(302);\n  });\n});\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_01YBqUXzxhb8yjAV28Co5rW3",
+    "duration_ms": 10
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway",
+    "prompt_id": "70b7e4d5-9ece-4af5-8057-10c2b1e2915e",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "bun test 2>&1 | tail -12",
+      "description": "Run gateway forward-auth tests"
+    },
+    "tool_response": {
+      "stdout": "test/gateway.test.ts:\n\n# Unhandled error between tests\n-------------------------------\nerror: Cannot find module '@passwordless-auth/storage-sql' from '/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway/test/gateway.test.ts'\n-------------------------------\n\n\n 0 pass\n 1 fail\n 1 error\nRan 1 test across 1 file. [9.00ms]",
+      "stderr": "",
+      "interrupted": false,
+      "isImage": false,
+      "noOutputExpected": false
+    },
+    "tool_use_id": "toolu_01Pja3tQ1gqNL4LqXPprWTDm",
+    "duration_ms": 35
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway",
+    "prompt_id": "70b7e4d5-9ece-4af5-8057-10c2b1e2915e",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway/package.json",
+      "old_string": "    \"@passwordless-auth/core\": \"workspace:*\",\n    \"@passwordless-auth/react\": \"workspace:*\",\n    \"@types/node\": \"^22.10.2\",",
+      "new_string": "    \"@passwordless-auth/core\": \"workspace:*\",\n    \"@passwordless-auth/react\": \"workspace:*\",\n    \"@passwordless-auth/storage-sql\": \"workspace:*\",\n    \"@types/node\": \"^22.10.2\",",
+      "replace_all": false
+    },
+    "tool_response": {
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway/package.json",
+      "oldString": "    \"@passwordless-auth/core\": \"workspace:*\",\n    \"@passwordless-auth/react\": \"workspace:*\",\n    \"@types/node\": \"^22.10.2\",",
+      "newString": "    \"@passwordless-auth/core\": \"workspace:*\",\n    \"@passwordless-auth/react\": \"workspace:*\",\n    \"@passwordless-auth/storage-sql\": \"workspace:*\",\n    \"@types/node\": \"^22.10.2\",",
+      "originalFile": "{\n  \"name\": \"@passwordless-auth/gateway\",\n  \"version\": \"0.0.0\",\n  \"description\": \"Passwordless forward-auth gateway for Caddy / nginx / Traefik. Protect any self-hosted service with passkeys + magic links \u2014 zero per-service code.\",\n  \"license\": \"MIT\",\n  \"type\": \"module\",\n  \"main\": \"./dist/index.js\",\n  \"types\": \"./dist/index.d.ts\",\n  \"exports\": {\n    \".\": { \"types\": \"./dist/index.d.ts\", \"import\": \"./dist/index.js\" }\n  },\n  \"files\": [\"dist\"],\n  \"scripts\": {\n    \"build:client\": \"bun build src/client/login.ts --outfile dist/login.js --target browser --minify\",\n    \"build\": \"tsup && bun run build:client\",\n    \"typecheck\": \"tsc --noEmit\"\n  },\n  \"dependencies\": {\n    \"jose\": \"^5.9.6\"\n  },\n  \"peerDependencies\": {\n    \"@passwordless-auth/core\": \"workspace:*\"\n  },\n  \"devDependencies\": {\n    \"@passwordless-auth/core\": \"workspace:*\",\n    \"@passwordless-auth/react\": \"workspace:*\",\n    \"@types/node\": \"^22.10.2\",\n    \"tsup\": \"^8.3.5\",\n    \"typescript\": \"^5.7.2\"\n  }\n}\n",
+      "structuredPatch": [
+        {
+          "oldStart": 24,
+          "oldLines": 6,
+          "newStart": 24,
+          "newLines": 7,
+          "lines": [
+            "   \"devDependencies\": {",
+            "     \"@passwordless-auth/core\": \"workspace:*\",",
+            "     \"@passwordless-auth/react\": \"workspace:*\",",
+            "+    \"@passwordless-auth/storage-sql\": \"workspace:*\",",
+            "     \"@types/node\": \"^22.10.2\",",
+            "     \"tsup\": \"^8.3.5\",",
+            "     \"typescript\": \"^5.7.2\""
+          ]
+        }
+      ],
+      "userModified": false,
+      "replaceAll": false
+    },
+    "tool_use_id": "toolu_01AWX34kttnDkAV24J7RVTyL",
+    "duration_ms": 7
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway",
+    "prompt_id": "70b7e4d5-9ece-4af5-8057-10c2b1e2915e",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "cd /Users/jbwashington/Developer/projects/passwordless-auth && bun install >/dev/null 2>&1 && cd packages/gateway && bun test 2>&1 | tail -10",
+      "description": "Reinstall and run gateway tests"
+    },
+    "tool_response": {
+      "stdout": "bun test v1.3.14 (0d9b296a)\n\n 4 pass\n 0 fail\n 13 expect() calls\nRan 4 tests across 1 file. [117.00ms]",
+      "stderr": "",
+      "interrupted": false,
+      "isImage": false,
+      "noOutputExpected": false
+    },
+    "tool_use_id": "toolu_01BDeUWW626TRtE2Aj7bQ7eF",
+    "duration_ms": 151
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway",
+    "prompt_id": "70b7e4d5-9ece-4af5-8057-10c2b1e2915e",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway/src/asset.ts",
+      "content": "import { readFile } from \"node:fs/promises\";\nimport { fileURLToPath } from \"node:url\";\n\n// Loads the bundled browser login script (dist/login.js) that ships beside the\n// compiled server. Pass this as `loginScript` to createGateway().\nexport async function defaultLoginScript(): Promise<string> {\n  const path = fileURLToPath(new URL(\"./login.js\", import.meta.url));\n  return readFile(path, \"utf8\");\n}\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway/src/asset.ts",
+      "content": "import { readFile } from \"node:fs/promises\";\nimport { fileURLToPath } from \"node:url\";\n\n// Loads the bundled browser login script (dist/login.js) that ships beside the\n// compiled server. Pass this as `loginScript` to createGateway().\nexport async function defaultLoginScript(): Promise<string> {\n  const path = fileURLToPath(new URL(\"./login.js\", import.meta.url));\n  return readFile(path, \"utf8\");\n}\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_01JzSWrH1z3U1YADZ3EcfTmq",
+    "duration_ms": 4
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway",
+    "prompt_id": "70b7e4d5-9ece-4af5-8057-10c2b1e2915e",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway/src/index.ts",
+      "old_string": "export { serve } from \"./serve.js\";",
+      "new_string": "export { serve } from \"./serve.js\";\nexport { defaultLoginScript } from \"./asset.js\";",
+      "replace_all": false
+    },
+    "tool_response": {
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway/src/index.ts",
+      "oldString": "export { serve } from \"./serve.js\";",
+      "newString": "export { serve } from \"./serve.js\";\nexport { defaultLoginScript } from \"./asset.js\";",
+      "originalFile": "export { createGateway } from \"./gateway.js\";\nexport type { Gateway, GatewayConfig } from \"./gateway.js\";\nexport { serve } from \"./serve.js\";\nexport { mintIdentityToken } from \"./jwt.js\";\nexport type { JwtOptions } from \"./jwt.js\";\nexport { renderLoginPage } from \"./login-page.js\";\n",
+      "structuredPatch": [
+        {
+          "oldStart": 1,
+          "oldLines": 6,
+          "newStart": 1,
+          "newLines": 7,
+          "lines": [
+            " export { createGateway } from \"./gateway.js\";",
+            " export type { Gateway, GatewayConfig } from \"./gateway.js\";",
+            " export { serve } from \"./serve.js\";",
+            "+export { defaultLoginScript } from \"./asset.js\";",
+            " export { mintIdentityToken } from \"./jwt.js\";",
+            " export type { JwtOptions } from \"./jwt.js\";",
+            " export { renderLoginPage } from \"./login-page.js\";"
+          ]
+        }
+      ],
+      "userModified": false,
+      "replaceAll": false
+    },
+    "tool_use_id": "toolu_011QsnKCWCYxjuyM4M4gPeUo",
+    "duration_ms": 5
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway",
+    "prompt_id": "70b7e4d5-9ece-4af5-8057-10c2b1e2915e",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/examples/homelab-gateway/package.json",
+      "content": "{\n  \"name\": \"example-homelab-gateway\",\n  \"private\": true,\n  \"version\": \"0.0.0\",\n  \"type\": \"module\",\n  \"scripts\": {\n    \"start\": \"node server.mjs\"\n  },\n  \"dependencies\": {\n    \"@passwordless-auth/core\": \"workspace:*\",\n    \"@passwordless-auth/email\": \"workspace:*\",\n    \"@passwordless-auth/gateway\": \"workspace:*\",\n    \"@passwordless-auth/storage-sql\": \"workspace:*\"\n  }\n}\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/examples/homelab-gateway/package.json",
+      "content": "{\n  \"name\": \"example-homelab-gateway\",\n  \"private\": true,\n  \"version\": \"0.0.0\",\n  \"type\": \"module\",\n  \"scripts\": {\n    \"start\": \"node server.mjs\"\n  },\n  \"dependencies\": {\n    \"@passwordless-auth/core\": \"workspace:*\",\n    \"@passwordless-auth/email\": \"workspace:*\",\n    \"@passwordless-auth/gateway\": \"workspace:*\",\n    \"@passwordless-auth/storage-sql\": \"workspace:*\"\n  }\n}\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_01CuqQWPo9Jq6Ennw34UP1aD",
+    "duration_ms": 7
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway",
+    "prompt_id": "70b7e4d5-9ece-4af5-8057-10c2b1e2915e",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/examples/homelab-gateway/server.mjs",
+      "content": "import { DatabaseSync } from \"node:sqlite\";\nimport { createGateway, defaultLoginScript, serve } from \"@passwordless-auth/gateway\";\nimport { createSqlStorage, sqliteDriver } from \"@passwordless-auth/storage-sql\";\nimport { resendEmail } from \"@passwordless-auth/email\";\n\n// A self-hosted passwordless SSO gateway for a homelab. Put it behind Caddy's\n// `forward_auth` (see Caddyfile) and every protected service requires a passkey\n// or magic link \u2014 with zero code in the services themselves.\n//\n// Sovereign stack end to end: node:sqlite for storage, WebCrypto for the auth,\n// jose for the forwarded identity token. No external database, no hosted auth.\n\nconst {\n  PORT = \"9099\",\n  AUTH_ORIGIN = \"https://auth.lab.example.com\",\n  COOKIE_DOMAIN = \".lab.example.com\",\n  RP_ID = \"lab.example.com\",\n  AUTH_SECRET,\n  ALLOWED_EMAILS = \"\",\n  RESEND_API_KEY,\n  MAIL_FROM = \"auth@lab.example.com\",\n} = process.env;\n\nif (!AUTH_SECRET) throw new Error(\"Set AUTH_SECRET (32+ random chars).\");\n\nconst storage = createSqlStorage(sqliteDriver(new DatabaseSync(process.env.DB_PATH ?? \"./gateway.db\")));\nawait storage.migrate();\n\nconst gateway = createGateway({\n  storage,\n  email: resendEmail({ apiKey: RESEND_API_KEY ?? \"\", from: MAIL_FROM }),\n  secret: AUTH_SECRET,\n  rpID: RP_ID,\n  rpName: \"Homelab\",\n  origin: AUTH_ORIGIN,\n  cookieDomain: COOKIE_DOMAIN,\n  // Only these accounts may pass. Comma-separated emails and/or \"@domain\".\n  allowedEmails: ALLOWED_EMAILS.split(\",\").map((s) => s.trim()).filter(Boolean),\n  magicLink: { from: MAIL_FROM },\n  // Forward a signed identity JWT to backends that want it.\n  jwt: { ttlSeconds: 300 },\n  loginScript: defaultLoginScript,\n});\n\nserve(gateway, { port: Number(PORT), host: \"0.0.0.0\" });\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/examples/homelab-gateway/server.mjs",
+      "content": "import { DatabaseSync } from \"node:sqlite\";\nimport { createGateway, defaultLoginScript, serve } from \"@passwordless-auth/gateway\";\nimport { createSqlStorage, sqliteDriver } from \"@passwordless-auth/storage-sql\";\nimport { resendEmail } from \"@passwordless-auth/email\";\n\n// A self-hosted passwordless SSO gateway for a homelab. Put it behind Caddy's\n// `forward_auth` (see Caddyfile) and every protected service requires a passkey\n// or magic link \u2014 with zero code in the services themselves.\n//\n// Sovereign stack end to end: node:sqlite for storage, WebCrypto for the auth,\n// jose for the forwarded identity token. No external database, no hosted auth.\n\nconst {\n  PORT = \"9099\",\n  AUTH_ORIGIN = \"https://auth.lab.example.com\",\n  COOKIE_DOMAIN = \".lab.example.com\",\n  RP_ID = \"lab.example.com\",\n  AUTH_SECRET,\n  ALLOWED_EMAILS = \"\",\n  RESEND_API_KEY,\n  MAIL_FROM = \"auth@lab.example.com\",\n} = process.env;\n\nif (!AUTH_SECRET) throw new Error(\"Set AUTH_SECRET (32+ random chars).\");\n\nconst storage = createSqlStorage(sqliteDriver(new DatabaseSync(process.env.DB_PATH ?? \"./gateway.db\")));\nawait storage.migrate();\n\nconst gateway = createGateway({\n  storage,\n  email: resendEmail({ apiKey: RESEND_API_KEY ?? \"\", from: MAIL_FROM }),\n  secret: AUTH_SECRET,\n  rpID: RP_ID,\n  rpName: \"Homelab\",\n  origin: AUTH_ORIGIN,\n  cookieDomain: COOKIE_DOMAIN,\n  // Only these accounts may pass. Comma-separated emails and/or \"@domain\".\n  allowedEmails: ALLOWED_EMAILS.split(\",\").map((s) => s.trim()).filter(Boolean),\n  magicLink: { from: MAIL_FROM },\n  // Forward a signed identity JWT to backends that want it.\n  jwt: { ttlSeconds: 300 },\n  loginScript: defaultLoginScript,\n});\n\nserve(gateway, { port: Number(PORT), host: \"0.0.0.0\" });\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_015Lf4Ygnvz7hA1ze1xDsGmV",
+    "duration_ms": 9
+  },
+  {
+    "session_id": "a129cc81-d3f5-4110-a381-a05d7f956b1c",
+    "transcript_path": "/Users/jbwashington/.claude/projects/-Users-jbwashington-Developer-projects-passwordless-auth/a129cc81-d3f5-4110-a381-a05d7f956b1c.jsonl",
+    "cwd": "/Users/jbwashington/Developer/projects/passwordless-auth/packages/gateway",
+    "prompt_id": "70b7e4d5-9ece-4af5-8057-10c2b1e2915e",
+    "permission_mode": "bypassPermissions",
+    "effort": {
+      "level": "high"
+    },
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "/Users/jbwashington/Developer/projects/passwordless-auth/examples/homelab-gateway/Caddyfile",
+      "content": "# Homelab passwordless SSO with Caddy + @passwordless-auth/gateway.\n#\n# The gateway runs as a plain Node service (server.mjs) on :9099. Every protected\n# site delegates auth to it via `forward_auth`. Authenticated -> Caddy forwards\n# the request plus identity headers; not -> the gateway's 302 sends the browser\n# to the login page, and it returns to where it was headed after signing in.\n\n# The auth service itself (login page + passkey/magic-link/OTP endpoints).\nauth.lab.example.com {\n\treverse_proxy localhost:9099\n}\n\n# A snippet every protected service reuses.\n(passwordless) {\n\tforward_auth localhost:9099 {\n\t\turi /verify\n\t\t# Copy the identity the gateway resolved onto the upstream request.\n\t\tcopy_headers Remote-User Remote-Email Remote-Name X-Auth-Token\n\t}\n}\n\n# Example: protect Uptime Kuma. Add `import passwordless` to any site block.\nuptime.lab.example.com {\n\timport passwordless\n\treverse_proxy localhost:3001\n}\n\n# Example: protect Grafana.\ngrafana.lab.example.com {\n\timport passwordless\n\treverse_proxy localhost:3000\n}\n"
+    },
+    "tool_response": {
+      "type": "create",
+      "filePath": "/Users/jbwashington/Developer/projects/passwordless-auth/examples/homelab-gateway/Caddyfile",
+      "content": "# Homelab passwordless SSO with Caddy + @passwordless-auth/gateway.\n#\n# The gateway runs as a plain Node service (server.mjs) on :9099. Every protected\n# site delegates auth to it via `forward_auth`. Authenticated -> Caddy forwards\n# the request plus identity headers; not -> the gateway's 302 sends the browser\n# to the login page, and it returns to where it was headed after signing in.\n\n# The auth service itself (login page + passkey/magic-link/OTP endpoints).\nauth.lab.example.com {\n\treverse_proxy localhost:9099\n}\n\n# A snippet every protected service reuses.\n(passwordless) {\n\tforward_auth localhost:9099 {\n\t\turi /verify\n\t\t# Copy the identity the gateway resolved onto the upstream request.\n\t\tcopy_headers Remote-User Remote-Email Remote-Name X-Auth-Token\n\t}\n}\n\n# Example: protect Uptime Kuma. Add `import passwordless` to any site block.\nuptime.lab.example.com {\n\timport passwordless\n\treverse_proxy localhost:3001\n}\n\n# Example: protect Grafana.\ngrafana.lab.example.com {\n\timport passwordless\n\treverse_proxy localhost:3000\n}\n",
+      "structuredPatch": [],
+      "originalFile": null,
+      "userModified": false
+    },
+    "tool_use_id": "toolu_01HFskhx57BpLNqWcXwKJ4mv",
+    "duration_ms": 5
+  }
+]
