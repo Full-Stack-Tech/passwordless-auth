@@ -103,9 +103,10 @@ export function createGateway(config: GatewayConfig): Gateway {
     }
 
     if (url.pathname === loginPath) {
-      return new Response(renderLoginPage({ appName, accent, basePath: auth.config.basePath }), {
-        headers: { "content-type": "text/html; charset=utf-8" },
-      });
+      return new Response(
+        renderLoginPage({ appName, accent, basePath: auth.config.basePath, returnDomain: config.cookieDomain }),
+        { headers: { "content-type": "text/html; charset=utf-8" } },
+      );
     }
 
     return new Response("Not found", { status: 404 });

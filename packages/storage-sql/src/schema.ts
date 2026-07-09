@@ -66,6 +66,11 @@ CREATE TABLE IF NOT EXISTS pa_rate_limits (
   count INTEGER NOT NULL,
   reset_at BIGINT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS pa_recovery (
+  user_id TEXT PRIMARY KEY,
+  codes TEXT NOT NULL DEFAULT '[]'
+);
 `;
 
 /** Individual statements, for drivers that execute one at a time. */

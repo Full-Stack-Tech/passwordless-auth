@@ -28,6 +28,8 @@ interface RpParams {
   rpID: string;
   rpName: string;
   origin: string | string[];
+  /** Default "required" — a passkey only counts as a strong factor with UV. */
+  userVerification?: "required" | "preferred" | "discouraged";
 }
 
 // ---- registration (add a passkey to an authenticated account) --------------
@@ -46,10 +48,10 @@ export async function startPasskeyRegistration(
     userName: user.email,
     userDisplayName: user.displayName ?? user.email,
     attestationType: "none",
-    // Passkeys: resident/discoverable + platform-preferred, user verification required.
+    // Passkeys: resident/discoverable; require user verification by default.
     authenticatorSelection: {
       residentKey: "required",
-      userVerification: "preferred",
+      userVerification: rp.userVerification ?? "required",
     },
     excludeCredentials: existing.map((c) => ({
       id: c.id,
@@ -80,7 +82,7 @@ export async function finishPasskeyRegistration(
     expectedChallenge,
     expectedOrigin: rp.origin,
     expectedRPID: rp.rpID,
-    requireUserVerification: false,
+    requireUserVerification: (rp.userVerification ?? "required") === "required",
   });
 
   if (!verification.verified || !verification.registrationInfo) {
@@ -110,7 +112,7 @@ export async function startPasskeyAuthentication(
 ): Promise<{ options: PublicKeyCredentialRequestOptionsJSON; challengeId: string }> {
   const options = await generateAuthenticationOptions({
     rpID: rp.rpID,
-    userVerification: "preferred",
+    userVerification: rp.userVerification ?? "required",
     // Empty allowCredentials -> the browser offers all discoverable passkeys.
   });
   const challengeId = await persistChallenge(storage, "webauthn_authentication", "*", options.challenge, now);
@@ -140,7 +142,7 @@ export async function finishPasskeyAuthentication(
       counter: credential.counter,
       transports: credential.transports as AuthenticatorTransportsHint,
     },
-    requireUserVerification: false,
+    requireUserVerification: (rp.userVerification ?? "required") === "required",
   });
 
   if (!verification.verified) {

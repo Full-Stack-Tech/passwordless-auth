@@ -115,6 +115,10 @@ export interface StorageAdapter {
   getTotp(userId: string): Promise<TotpSecret | null>;
   deleteTotp(userId: string): Promise<void>;
 
+  // account recovery codes (SHA-256 hashes; single-use)
+  setRecoveryCodes(userId: string, codeHashes: string[]): Promise<void>;
+  getRecoveryCodes(userId: string): Promise<string[] | null>;
+
   // rate limiting — atomic-ish counter with a TTL window
   rateLimitHit(key: string, windowMs: number): Promise<{ count: number; resetAt: number }>;
 }
@@ -200,6 +204,19 @@ export interface AuthConfig {
     max?: number;
     /** Window in ms. Default 15 min. */
     windowMs?: number;
+  };
+
+  passkey?: {
+    /** WebAuthn user-verification requirement. Default "required" — a passkey
+     *  only counts as a strong single factor when the user actually verifies
+     *  (biometric/PIN). Relax to "preferred" only if you must support
+     *  authenticators that can't verify. */
+    userVerification?: "required" | "preferred" | "discouraged";
+  };
+
+  recovery?: {
+    /** How many single-use recovery codes to mint. Default 10. */
+    count?: number;
   };
 
   /** Optional allowlist — if set, only these emails/"@domain" entries may

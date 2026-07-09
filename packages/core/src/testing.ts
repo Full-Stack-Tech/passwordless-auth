@@ -106,6 +106,14 @@ export class MemoryStorage implements StorageAdapter {
     this.totps.delete(userId);
   }
 
+  recovery = new Map<string, string[]>();
+  async setRecoveryCodes(userId: string, codeHashes: string[]) {
+    this.recovery.set(userId, codeHashes);
+  }
+  async getRecoveryCodes(userId: string) {
+    return this.recovery.get(userId) ?? null;
+  }
+
   async rateLimitHit(key: string, windowMs: number) {
     const now = Date.now();
     const cur = this.rate.get(key);

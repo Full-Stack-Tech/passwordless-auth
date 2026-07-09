@@ -3,8 +3,8 @@
 // interactive logic lives in the bundled /_pa/login.js (built from
 // src/client/login.ts) so @simplewebauthn/browser is only shipped to the page.
 
-export function renderLoginPage(opts: { appName: string; accent: string; basePath: string }): string {
-  const cfg = JSON.stringify({ basePath: opts.basePath });
+export function renderLoginPage(opts: { appName: string; accent: string; basePath: string; returnDomain: string }): string {
+  const cfg = JSON.stringify({ basePath: opts.basePath, returnDomain: opts.returnDomain });
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

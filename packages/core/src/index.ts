@@ -34,3 +34,4 @@ export {
 } from "./crypto.js";
 export { magicLinkEmail, otpEmail } from "./emails.js";
 export { createSession, destroySession, resolveSession } from "./session.js";
+export { generateRecoveryCodes, redeemRecoveryCode, recoveryCodesRemaining } from "./recovery.js";

@@ -20,6 +20,11 @@ import {
   verifyTotpEnrollment,
   verifyTotpLogin,
 } from "./totp.js";
+import {
+  generateRecoveryCodes,
+  recoveryCodesRemaining,
+  redeemRecoveryCode,
+} from "./recovery.js";
 import { AuthError } from "./types.js";
 import type { AuthConfig, Session, User } from "./types.js";
 import { consumeVerification, issueVerification } from "./verification.js";
@@ -30,7 +35,7 @@ import { consumeVerification, issueVerification } from "./verification.js";
 
 const OTP_COOKIE = "pl_otp";
 
-interface ResolvedConfig extends Required<Omit<AuthConfig, "cookie" | "session" | "magicLink" | "otp" | "rateLimit" | "allowedEmails" | "onSignUp">> {
+interface ResolvedConfig extends Required<Omit<AuthConfig, "cookie" | "session" | "magicLink" | "otp" | "rateLimit" | "passkey" | "recovery" | "allowedEmails" | "onSignUp">> {
   basePath: string;
   cookieName: string;
   cookieDomain?: string;
@@ -44,6 +49,9 @@ interface ResolvedConfig extends Required<Omit<AuthConfig, "cookie" | "session" 
   otpMaxAttempts: number;
   rateMax: number;
   rateWindowMs: number;
+  /** WebAuthn UV requirement, satisfies passkey.ts RpParams. */
+  userVerification: "required" | "preferred" | "discouraged";
+  recoveryCount: number;
   allowedEmails?: string[];
   onSignUp?: (user: User) => void | Promise<void>;
 }
@@ -99,6 +107,15 @@ async function dispatch(route: string, request: Request, url: URL, cfg: Resolved
       return handleSession(request, cfg);
     case "POST /logout":
       return handleLogout(request, cfg);
+    case "POST /logout-all":
+      return handleLogoutAll(request, cfg);
+
+    case "POST /recovery/generate":
+      return handleRecoveryGenerate(request, cfg);
+    case "GET /recovery/status":
+      return handleRecoveryStatus(request, cfg);
+    case "POST /recovery/redeem":
+      return handleRecoveryRedeem(request, cfg);
 
     case "POST /magic-link/start":
       return handleMagicLinkStart(request, cfg);
@@ -344,6 +361,62 @@ async function handleLogout(request: Request, cfg: ResolvedConfig): Promise<Resp
   return json({ ok: true }, 200, headers);
 }
 
+// Revoke every session for the user (e.g. lost/stolen device). Requires a
+// current authenticated session.
+async function handleLogoutAll(request: Request, cfg: ResolvedConfig): Promise<Response> {
+  const auth = await requireSession(request, cfg);
+  await cfg.storage.deleteUserSessions(auth.user.id);
+  const headers = new Headers();
+  headers.append("Set-Cookie", serializeCookie(cfg.cookieName, "", cookieOpts(cfg, 0)));
+  return json({ ok: true }, 200, headers);
+}
+
+// ---- account recovery codes ------------------------------------------------
+
+async function handleRecoveryGenerate(request: Request, cfg: ResolvedConfig): Promise<Response> {
+  const auth = await requireSession(request, cfg);
+  const codes = await generateRecoveryCodes(cfg.storage, auth.user.id, cfg.recoveryCount);
+  // Shown exactly once — only hashes are stored.
+  return json({ codes });
+}
+
+async function handleRecoveryStatus(request: Request, cfg: ResolvedConfig): Promise<Response> {
+  const auth = await requireSession(request, cfg);
+  return json({ remaining: await recoveryCodesRemaining(cfg.storage, auth.user.id) });
+}
+
+async function handleRecoveryRedeem(request: Request, cfg: ResolvedConfig): Promise<Response> {
+  const body = await readJson(request);
+  const email = String(body.email ?? "").trim().toLowerCase();
+  const code = String(body.code ?? "");
+  if (!isValidEmail(email) || !code) throw new AuthError("bad_request", "Email and recovery code are required.", 400);
+
+  await enforceRateLimit(cfg, `rc:${email}`);
+
+  // Generic failure to avoid revealing which emails exist or have codes.
+  const fail = () => new AuthError("invalid_token", "That recovery code is invalid.", 400);
+  if (!isEmailAllowed(email, cfg.allowedEmails)) throw fail();
+  const user = await cfg.storage.getUserByEmail(email);
+  if (!user) throw fail();
+  const ok = await redeemRecoveryCode(cfg.storage, user.id, code);
+  if (!ok) throw fail();
+
+  // A recovery code is a strong, pre-issued secret — grant a full session so the
+  // user can get back in and re-enroll a passkey. Old sessions stay valid; the
+  // client should prompt to review devices / regenerate codes.
+  const { token } = await createSession(cfg.storage, {
+    userId: user.id,
+    mfaSatisfied: true,
+    ip: clientIp(request),
+    userAgent: request.headers.get("user-agent"),
+    ttlMs: cfg.sessionTtlMs,
+  });
+  const headers = new Headers();
+  appendSessionCookie(headers, cfg, token);
+  const remaining = await recoveryCodesRemaining(cfg.storage, user.id);
+  return json({ ok: true, remaining }, 200, headers);
+}
+
 // ---- shared helpers --------------------------------------------------------
 
 async function requireSession(request: Request, cfg: ResolvedConfig): Promise<{ session: Session; user: User }> {
@@ -458,6 +531,8 @@ function resolveConfig(c: AuthConfig): ResolvedConfig {
     otpMaxAttempts: c.otp?.maxAttempts ?? 5,
     rateMax: c.rateLimit?.max ?? 5,
     rateWindowMs: c.rateLimit?.windowMs ?? 15 * 60 * 1000,
+    userVerification: c.passkey?.userVerification ?? "required",
+    recoveryCount: c.recovery?.count ?? 10,
     allowedEmails: c.allowedEmails,
     onSignUp: c.onSignUp,
   };

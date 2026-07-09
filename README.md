@@ -127,36 +127,35 @@ const who = await auth.getSession(request); // { session, user } | null
 
 ## Known limitations
 
-Auth software should publish its sharp edges, not hide them. As of `v0.1`:
+Auth software should publish its sharp edges, not hide them.
 
-**Recovery & availability**
-- **No account-recovery flow — email is the root of trust.** Lose access to both
-  your email *and* every passkey and there's no self-service recovery; a site
-  operator must intervene manually. Register a **second passkey** (or use synced
-  passkeys) and keep your email recoverable.
+**Fixed in `v0.2`:** account **recovery codes** (`/recovery/generate` · `/redeem`),
+passkeys now **require user verification** by default, the gateway **validates the
+`rd` return-URL** (open-redirect closed), and **"sign out everywhere"**
+(`/logout-all`).
+
+**Still true (weigh before trusting with vulnerable users):**
 - **The default magic-link + email-OTP is one channel, two steps — not true
   two-factor.** Both land in the same inbox. It stops password reuse; it is not
-  independent-factor security. For a real second factor, use a **passkey** or TOTP.
-- Login availability depends on **email deliverability**.
+  independent-factor security. For a real second factor use a **passkey** or TOTP.
+  Login availability also depends on **email deliverability**.
+- **Rate limiting is thin** — magic-link/recovery only, per-identifier, non-atomic;
+  no IP throttle or brute-force lockout ([#6](https://github.com/Full-Stack-Tech/passwordless-auth/issues/6)).
+- **TOTP secrets are stored unencrypted** at rest; recovery codes are hashed
+  ([#8](https://github.com/Full-Stack-Tech/passwordless-auth/issues/8)).
+- No passkey management UI (list/delete) yet ([#2](https://github.com/Full-Stack-Tech/passwordless-auth/issues/2)),
+  no audit log ([#9](https://github.com/Full-Stack-Tech/passwordless-auth/issues/9)),
+  no expired-row cleanup ([#7](https://github.com/Full-Stack-Tech/passwordless-auth/issues/7)).
+- CSRF defense is `SameSite=Lax` cookies only.
+- **`v0.2.0`, not yet independently audited** ([#10](https://github.com/Full-Stack-Tech/passwordless-auth/issues/10)).
+  Clean-room and test-verified, but young.
 
-**Security hardening still owed**
-- Passkeys are accepted **without required user verification**, yet treated as a
-  strong single factor.
-- **Rate limiting is thin** — only on magic-link requests, per-email, non-atomic;
-  no IP throttle or brute-force lockout.
-- The gateway does **not validate the `rd` return-URL** (open-redirect risk).
-- **TOTP secrets are stored unencrypted** at rest (recovery codes are hashed).
-- CSRF defense is `SameSite=Lax` cookies only; no audit log.
-
-**Missing management features**
-- No passkey management (list/delete), no "sign out everywhere," no expired-row
-  cleanup.
-
-**Maturity:** `v0.1.0`, **not yet independently audited**. Clean-room and
-test-verified, but new — weigh that before trusting it with vulnerable users.
-
-These are tracked in the [**v0.2 hardening milestone**](https://github.com/Full-Stack-Tech/passwordless-auth/milestones).
+Tracked in the [**v0.2 hardening milestone**](https://github.com/Full-Stack-Tech/passwordless-auth/milestones).
 Contributions welcome (AGPL).
+
+**If you get locked out:** use a **passkey** (works without email), else request a
+new **magic link**, else redeem a **recovery code**; if you've lost all three, a
+site operator must reset the account.
 
 ## License
 

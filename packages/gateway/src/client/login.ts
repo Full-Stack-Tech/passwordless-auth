@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { createClient } from "@fullstacktechnyc/passwordless-react/client";
+import { isSafeReturnUrl } from "../safe-redirect.js";
 
 // Browser logic for the gateway login page. Bundled to dist/login.js and served
 // at /_pa/login.js. Handles the `rd` (return-destination) round-trip, including
@@ -7,19 +8,24 @@ import { createClient } from "@fullstacktechnyc/passwordless-react/client";
 
 declare global {
   interface Window {
-    __PA?: { basePath?: string };
+    __PA?: { basePath?: string; returnDomain?: string };
   }
 }
 
 const client = createClient({ basePath: window.__PA?.basePath ?? "/api/auth" });
+const returnDomain = window.__PA?.returnDomain ?? "";
 const $ = (id: string) => document.getElementById(id)!;
 const params = new URLSearchParams(location.search);
 const RD_KEY = "pa_rd";
 
-// Persist the return destination so it survives the magic-link email hop.
+// Persist the return destination so it survives the magic-link email hop — but
+// ONLY if it's a same-site destination (open-redirect guard).
 const rd = params.get("rd");
-if (rd) localStorage.setItem(RD_KEY, rd);
-const returnTo = () => localStorage.getItem(RD_KEY) || "/";
+if (rd && isSafeReturnUrl(rd, returnDomain)) localStorage.setItem(RD_KEY, rd);
+const returnTo = () => {
+  const stored = localStorage.getItem(RD_KEY);
+  return stored && isSafeReturnUrl(stored, returnDomain) ? stored : "/";
+};
 
 function setStatus(msg: string, err = false) {
   const el = $("status");

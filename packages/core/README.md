@@ -55,7 +55,8 @@ const who = await auth.getSession(req);  // { session, user } | null
 | `POST /api/auth/passkey/authenticate/{start,finish}` | Usernameless passkey login |
 | `POST /api/auth/passkey/register/{start,finish}` | Add a passkey (authed) |
 | `POST /api/auth/totp/{enroll/start,enroll/verify,verify}` | Authenticator-app 2FA |
-| `GET  /api/auth/session` · `POST /api/auth/logout` | Session state / revoke |
+| `POST /api/auth/recovery/{generate,redeem}` · `GET /recovery/status` | Account recovery codes |
+| `GET  /api/auth/session` · `POST /api/auth/logout` · `POST /api/auth/logout-all` | Session state / revoke one / revoke all |
 
 The browser side of passkeys/magic-link/OTP is handled for you by
 [`@fullstacktechnyc/passwordless-react`](../react) (or its headless `./client`).

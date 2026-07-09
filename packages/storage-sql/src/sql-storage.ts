@@ -199,6 +199,19 @@ export function createSqlStorage(driver: SqlDriver): SqlStorage {
       await driver.run(`DELETE FROM pa_totp WHERE user_id = ?`, [userId]);
     },
 
+    // recovery codes (hashes, JSON array)
+    async setRecoveryCodes(userId, codeHashes) {
+      await driver.run(
+        `INSERT INTO pa_recovery (user_id, codes) VALUES (?, ?)
+         ON CONFLICT(user_id) DO UPDATE SET codes = excluded.codes`,
+        [userId, JSON.stringify(codeHashes)],
+      );
+    },
+    async getRecoveryCodes(userId) {
+      const r = await driver.get<{ codes: string }>(`SELECT codes FROM pa_recovery WHERE user_id = ?`, [userId]);
+      return r ? (JSON.parse(r.codes) as string[]) : null;
+    },
+
     // rate limiting — read-then-write (adequate for auth throttling)
     async rateLimitHit(key, windowMs) {
       const now = Date.now();
