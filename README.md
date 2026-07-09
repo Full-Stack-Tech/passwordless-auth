@@ -36,6 +36,8 @@ No password hashing, no OAuth-app dance required, no owner who can change the te
 - 🍪 Opaque, **revocable** server-side sessions (not stateless JWTs)
 - 🛡️ Rate limiting, single-use attempt-capped codes, constant-time compares,
   no account enumeration, email allowlist gate
+- 📜 **Audit log** of security events (logins, passkey/2FA changes, logout-all)
+  with an optional **new-device email alert** — queryable via `GET /audit`
 - 🔌 Pluggable **storage** (D1 · SQLite · Postgres · KV) and **email**
   (Cloudflare Email · Resend · SMTP · Mailgun)
 - 🌐 Optional **forward-auth gateway** for Caddy / nginx / Traefik — protect any
@@ -175,8 +177,11 @@ correctness bug in numeric-code generation).
 - **Per-IP rate limiting trusts your proxy** to set `cf-connecting-ip` /
   `x-forwarded-for`; a directly-exposed origin lets clients spoof it. No
   progressive account lockout yet; counters are non-atomic under heavy load.
-- CSRF defense is `SameSite=Lax` cookies only. No audit log yet
-  ([#9](https://github.com/Full-Stack-Tech/passwordless-auth/issues/9)).
+- CSRF defense is `SameSite=Lax` cookies only.
+- The **audit log** records events best-effort (a storage hiccup never fails a
+  login) and requires a storage adapter that implements it — the bundled SQL and
+  in-memory adapters do; custom adapters opt in. It has no built-in retention
+  sweep; call `storage.deleteAuthEventsBefore(ts)` on your own schedule.
 
 See [`SECURITY-AUDIT.md`](SECURITY-AUDIT.md) for the full review. Contributions
 welcome (AGPL).

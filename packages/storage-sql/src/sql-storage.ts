@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type {
+  AuthEvent,
   Credential,
   Session,
   StorageAdapter,
@@ -67,6 +68,15 @@ export function createSqlStorage(driver: SqlDriver): SqlStorage {
     secret: r.secret,
     verified: !!r.verified,
     recoveryCodes: JSON.parse(r.recovery_codes),
+    createdAt: n(r.created_at),
+  });
+  const toAuthEvent = (r: any): AuthEvent => ({
+    id: r.id,
+    userId: r.user_id ?? null,
+    type: r.type,
+    detail: r.detail ? JSON.parse(r.detail) : null,
+    ip: r.ip ?? null,
+    userAgent: r.user_agent ?? null,
     createdAt: n(r.created_at),
   });
 
@@ -239,6 +249,33 @@ export function createSqlStorage(driver: SqlDriver): SqlStorage {
       await driver.run(`DELETE FROM pa_sessions WHERE expires_at < ?`, [now]);
       await driver.run(`DELETE FROM pa_verifications WHERE expires_at < ?`, [now]);
       await driver.run(`DELETE FROM pa_rate_limits WHERE reset_at < ?`, [now]);
+    },
+
+    // audit log (append-only)
+    async recordAuthEvent(e: AuthEvent) {
+      await driver.run(
+        `INSERT INTO pa_auth_events (id, user_id, type, detail, ip, user_agent, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [e.id, e.userId ?? null, e.type, e.detail ? JSON.stringify(e.detail) : null, e.ip ?? null, e.userAgent ?? null, e.createdAt],
+      );
+    },
+    async listAuthEvents(userId: string, opts?: { limit?: number; before?: number }) {
+      const limit = Math.min(Math.max(1, opts?.limit ?? 50), 500);
+      if (opts?.before) {
+        const rows = await driver.all(
+          `SELECT * FROM pa_auth_events WHERE user_id = ? AND created_at < ? ORDER BY created_at DESC LIMIT ?`,
+          [userId, opts.before, limit],
+        );
+        return rows.map(toAuthEvent);
+      }
+      const rows = await driver.all(
+        `SELECT * FROM pa_auth_events WHERE user_id = ? ORDER BY created_at DESC LIMIT ?`,
+        [userId, limit],
+      );
+      return rows.map(toAuthEvent);
+    },
+    async deleteAuthEventsBefore(before: number) {
+      await driver.run(`DELETE FROM pa_auth_events WHERE created_at < ?`, [before]);
     },
   };
 }

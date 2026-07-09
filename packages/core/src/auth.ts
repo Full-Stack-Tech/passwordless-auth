@@ -28,6 +28,7 @@ import {
 import { AuthError } from "./types.js";
 import type { AuthConfig, Session, User } from "./types.js";
 import { consumeVerification, issueVerification } from "./verification.js";
+import { noteLogin, recordEvent, type AuditContext, type AuditSettings, type RequestContext } from "./audit.js";
 
 // createAuth() returns the whole auth surface behind ONE stable object. Host apps
 // mount `auth.handler` on their `${basePath}/*` routes and call `auth.getSession`
@@ -35,7 +36,7 @@ import { consumeVerification, issueVerification } from "./verification.js";
 
 const OTP_COOKIE = "pl_otp";
 
-interface ResolvedConfig extends Required<Omit<AuthConfig, "cookie" | "session" | "magicLink" | "otp" | "rateLimit" | "passkey" | "recovery" | "allowedEmails" | "onSignUp">> {
+interface ResolvedConfig extends Required<Omit<AuthConfig, "cookie" | "session" | "magicLink" | "otp" | "rateLimit" | "passkey" | "recovery" | "allowedEmails" | "audit" | "onSignUp">> {
   basePath: string;
   cookieName: string;
   cookieDomain?: string;
@@ -54,6 +55,7 @@ interface ResolvedConfig extends Required<Omit<AuthConfig, "cookie" | "session" 
   userVerification: "required" | "preferred" | "discouraged";
   recoveryCount: number;
   allowedEmails?: string[];
+  audit: AuditSettings;
   onSignUp?: (user: User) => void | Promise<void>;
 }
 
@@ -106,6 +108,8 @@ async function dispatch(route: string, request: Request, url: URL, cfg: Resolved
   switch (key) {
     case "GET /session":
       return handleSession(request, cfg);
+    case "GET /audit":
+      return handleAuditList(request, url, cfg);
     case "POST /logout":
       return handleLogout(request, cfg);
     case "POST /logout-all":
@@ -224,6 +228,7 @@ async function handleMagicLinkVerify(request: Request, url: URL, cfg: ResolvedCo
     return new Response(null, { status: 302, headers });
   }
 
+  if (!needsSecond) await noteLogin(auditCtx(cfg), user, reqCtx(request), "magic_link");
   headers.set("Location", needsSecond ? `${appOrigin}/?auth=totp` : `${appOrigin}/?auth=ok`);
   return new Response(null, { status: 302, headers });
 }
@@ -277,14 +282,21 @@ async function handleOtpVerify(request: Request, cfg: ResolvedConfig): Promise<R
   if (session.mfaSatisfied) return json({ ok: true });
   if (!otpId) throw new AuthError("bad_request", "No pending code. Start over.", 400);
 
-  await consumeVerification(cfg.storage, {
-    id: otpId,
-    secret: code,
-    type: "email_otp",
-    maxAttempts: cfg.otpMaxAttempts,
-  });
+  try {
+    await consumeVerification(cfg.storage, {
+      id: otpId,
+      secret: code,
+      type: "email_otp",
+      maxAttempts: cfg.otpMaxAttempts,
+    });
+  } catch (e) {
+    await recordEvent(auditCtx(cfg), { userId: session.userId, type: "login_failed", detail: { method: "email_otp" }, ...reqCtx(request) });
+    throw e;
+  }
 
   await markMfaSatisfied(cfg.storage, session.id);
+  const user = await cfg.storage.getUserById(session.userId);
+  if (user) await noteLogin(auditCtx(cfg), user, reqCtx(request), "email_otp");
   const headers = new Headers();
   headers.append("Set-Cookie", serializeCookie(OTP_COOKIE, "", cookieOpts(cfg, 0)));
   return json({ ok: true }, 200, headers);
@@ -306,9 +318,13 @@ async function handleTotpVerify(request: Request, cfg: ResolvedConfig): Promise<
   // response can't be used to probe account state.
   if (!user) throw new AuthError("invalid_token", "That code didn't match.", 400);
   const ok = await verifyTotpLogin(cfg.storage, user.id, code, cfg.rpName, user.email, cfg.secret);
-  if (!ok) throw new AuthError("invalid_token", "That code didn't match.", 400);
+  if (!ok) {
+    await recordEvent(auditCtx(cfg), { userId: user.id, type: "login_failed", detail: { method: "totp" }, ...reqCtx(request) });
+    throw new AuthError("invalid_token", "That code didn't match.", 400);
+  }
 
   await markMfaSatisfied(cfg.storage, session.id);
+  await noteLogin(auditCtx(cfg), user, reqCtx(request), "totp");
   return json({ ok: true });
 }
 
@@ -346,6 +362,7 @@ async function handlePasskeyAuthFinish(request: Request, cfg: ResolvedConfig): P
   });
   const headers = new Headers();
   appendSessionCookie(headers, cfg, token);
+  await noteLogin(auditCtx(cfg), user, reqCtx(request), "passkey");
   return json({ ok: true, user: publicUser(user) }, 200, headers);
 }
 
@@ -366,6 +383,7 @@ async function handlePasskeyRegFinish(request: Request, cfg: ResolvedConfig): Pr
     response: body.response,
     deviceName: body.deviceName ? String(body.deviceName) : undefined,
   });
+  await recordEvent(auditCtx(cfg), { userId: auth.user.id, type: "passkey_added", detail: { credentialId: credential.id, deviceName: credential.deviceName ?? null }, ...reqCtx(request) });
   return json({ ok: true, credentialId: credential.id });
 }
 
@@ -389,6 +407,7 @@ async function handlePasskeyRename(request: Request, cfg: ResolvedConfig): Promi
   const body = await readJson(request);
   const cred = await ownedCredential(cfg, auth.user.id, String(body.credentialId ?? ""));
   await cfg.storage.updateCredentialName(cred.id, body.name ? String(body.name).slice(0, 100) : null);
+  await recordEvent(auditCtx(cfg), { userId: auth.user.id, type: "passkey_renamed", detail: { credentialId: cred.id }, ...reqCtx(request) });
   return json({ ok: true });
 }
 
@@ -397,6 +416,7 @@ async function handlePasskeyDelete(request: Request, cfg: ResolvedConfig): Promi
   const body = await readJson(request);
   const cred = await ownedCredential(cfg, auth.user.id, String(body.credentialId ?? ""));
   await cfg.storage.deleteCredential(cred.id);
+  await recordEvent(auditCtx(cfg), { userId: auth.user.id, type: "passkey_removed", detail: { credentialId: cred.id }, ...reqCtx(request) });
   return json({ ok: true });
 }
 
@@ -421,6 +441,7 @@ async function handleTotpEnrollVerify(request: Request, cfg: ResolvedConfig): Pr
   const body = await readJson(request);
   const ok = await verifyTotpEnrollment(cfg.storage, auth.user.id, String(body.code ?? ""), cfg.rpName, auth.user.email, cfg.secret);
   if (!ok) throw new AuthError("invalid_token", "That code didn't match.", 400);
+  await recordEvent(auditCtx(cfg), { userId: auth.user.id, type: "totp_enabled", ...reqCtx(request) });
   return json({ ok: true });
 }
 
@@ -441,9 +462,26 @@ async function handleSession(request: Request, cfg: ResolvedConfig): Promise<Res
   return json({ authenticated: true, user: { ...publicUser(user), hasPasskey: creds.length > 0 } });
 }
 
+// Recent security events for the signed-in user (most recent first). Returns an
+// empty list if the storage adapter doesn't implement the audit log.
+async function handleAuditList(request: Request, url: URL, cfg: ResolvedConfig): Promise<Response> {
+  const auth = await requireSession(request, cfg);
+  if (!cfg.storage.listAuthEvents) return json({ events: [] });
+  const rawLimit = Number(url.searchParams.get("limit"));
+  const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(1, rawLimit), 200) : 50;
+  const rawBefore = Number(url.searchParams.get("before"));
+  const before = Number.isFinite(rawBefore) && rawBefore > 0 ? rawBefore : undefined;
+  const events = await cfg.storage.listAuthEvents(auth.user.id, { limit, before });
+  return json({ events });
+}
+
 async function handleLogout(request: Request, cfg: ResolvedConfig): Promise<Response> {
   const token = parseCookies(request.headers.get("cookie"))[cfg.cookieName];
-  if (token) await destroySession(cfg.storage, token);
+  if (token) {
+    const session = await resolveSession(cfg.storage, token);
+    await destroySession(cfg.storage, token);
+    if (session) await recordEvent(auditCtx(cfg), { userId: session.userId, type: "logout", ...reqCtx(request) });
+  }
   const headers = new Headers();
   headers.append("Set-Cookie", serializeCookie(cfg.cookieName, "", cookieOpts(cfg, 0)));
   return json({ ok: true }, 200, headers);
@@ -454,6 +492,7 @@ async function handleLogout(request: Request, cfg: ResolvedConfig): Promise<Resp
 async function handleLogoutAll(request: Request, cfg: ResolvedConfig): Promise<Response> {
   const auth = await requireSession(request, cfg);
   await cfg.storage.deleteUserSessions(auth.user.id);
+  await recordEvent(auditCtx(cfg), { userId: auth.user.id, type: "logout_all", ...reqCtx(request) });
   const headers = new Headers();
   headers.append("Set-Cookie", serializeCookie(cfg.cookieName, "", cookieOpts(cfg, 0)));
   return json({ ok: true }, 200, headers);
@@ -464,6 +503,7 @@ async function handleLogoutAll(request: Request, cfg: ResolvedConfig): Promise<R
 async function handleRecoveryGenerate(request: Request, cfg: ResolvedConfig): Promise<Response> {
   const auth = await requireSession(request, cfg);
   const codes = await generateRecoveryCodes(cfg.storage, auth.user.id, cfg.recoveryCount);
+  await recordEvent(auditCtx(cfg), { userId: auth.user.id, type: "recovery_generated", detail: { count: codes.length }, ...reqCtx(request) });
   // Shown exactly once — only hashes are stored.
   return json({ codes });
 }
@@ -503,6 +543,8 @@ async function handleRecoveryRedeem(request: Request, cfg: ResolvedConfig): Prom
   const headers = new Headers();
   appendSessionCookie(headers, cfg, token);
   const remaining = await recoveryCodesRemaining(cfg.storage, user.id);
+  await recordEvent(auditCtx(cfg), { userId: user.id, type: "recovery_redeemed", detail: { remaining }, ...reqCtx(request) });
+  await noteLogin(auditCtx(cfg), user, reqCtx(request), "recovery");
   return json({ ok: true, remaining }, 200, headers);
 }
 
@@ -585,6 +627,14 @@ function clientIp(request: Request): string | null {
   );
 }
 
+// Bundle the pieces the audit helpers need out of the resolved config.
+function auditCtx(cfg: ResolvedConfig): AuditContext {
+  return { storage: cfg.storage, audit: cfg.audit, email: cfg.email, rpName: cfg.rpName, from: cfg.magicLinkFrom };
+}
+function reqCtx(request: Request): RequestContext {
+  return { ip: clientIp(request), userAgent: request.headers.get("user-agent") };
+}
+
 async function readJson(request: Request): Promise<Record<string, unknown>> {
   try {
     const data = await request.json();
@@ -639,6 +689,11 @@ function resolveConfig(c: AuthConfig): ResolvedConfig {
     recoveryCount: c.recovery?.count ?? 10,
     allowedEmails: c.allowedEmails,
     revealAllowlistDenial: c.revealAllowlistDenial ?? false,
+    audit: {
+      enabled: c.audit?.enabled ?? true,
+      onEvent: c.audit?.onEvent,
+      newDeviceAlerts: c.audit?.newDeviceAlerts ?? false,
+    },
     onSignUp: c.onSignUp,
   };
 }

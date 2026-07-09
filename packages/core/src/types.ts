@@ -68,6 +68,33 @@ export type VerificationType =
   | "webauthn_registration"
   | "webauthn_authentication";
 
+/** Kinds of security-relevant events recorded in the audit log. */
+export type AuthEventType =
+  | "login"
+  | "login_failed"
+  | "logout"
+  | "logout_all"
+  | "new_device"
+  | "passkey_added"
+  | "passkey_removed"
+  | "passkey_renamed"
+  | "totp_enabled"
+  | "recovery_generated"
+  | "recovery_redeemed";
+
+/** An append-only audit-log entry. `detail` is small structured context
+ *  (e.g. `{ method: "passkey" }`); never store secrets or codes here. */
+export interface AuthEvent {
+  id: string;
+  /** The subject user, or null for events with no resolved account. */
+  userId: string | null;
+  type: AuthEventType;
+  detail?: Record<string, unknown> | null;
+  ip?: string | null;
+  userAgent?: string | null;
+  createdAt: number; // unix ms
+}
+
 /** TOTP enrollment secret + recovery codes for a user. */
 export interface TotpSecret {
   userId: string;
@@ -126,6 +153,17 @@ export interface StorageAdapter {
   /** Purge expired sessions, verifications, and rate-limit rows. Call on a
    *  schedule (Workers Cron, a gateway timer, etc.). */
   deleteExpired(now: number): Promise<void>;
+
+  // ---- audit log (OPTIONAL) ----
+  // Append-only security-event log. These are optional so existing custom
+  // adapters keep working; core only records/serves events when they're present.
+
+  /** Append one audit event. Best-effort — must never throw into the auth flow. */
+  recordAuthEvent?(event: AuthEvent): Promise<void>;
+  /** Most-recent-first events for a user. `before` paginates by createdAt (ms). */
+  listAuthEvents?(userId: string, opts?: { limit?: number; before?: number }): Promise<AuthEvent[]>;
+  /** Prune audit events older than `before` (unix ms), for retention policies. */
+  deleteAuthEventsBefore?(before: number): Promise<void>;
 }
 
 // ---- Email adapter ---------------------------------------------------------
@@ -226,6 +264,19 @@ export interface AuthConfig {
   recovery?: {
     /** How many single-use recovery codes to mint. Default 10. */
     count?: number;
+  };
+
+  audit?: {
+    /** Record security events (logins, passkey/2FA changes, logout-all) to the
+     *  storage adapter's audit log. Default `true` when the adapter supports it;
+     *  a no-op otherwise. Set `false` to disable even on a capable adapter. */
+    enabled?: boolean;
+    /** Fired on every recorded event — forward to a SIEM, webhook, etc. Runs
+     *  best-effort; a throw here never breaks the auth flow. */
+    onEvent?: (event: AuthEvent) => void | Promise<void>;
+    /** Email the user when a login arrives from an unrecognized device (a
+     *  user-agent not seen in a prior login). Default `false`. */
+    newDeviceAlerts?: boolean;
   };
 
   /** Optional allowlist — if set, only these emails/"@domain" entries may

@@ -71,6 +71,17 @@ CREATE TABLE IF NOT EXISTS pa_recovery (
   user_id TEXT PRIMARY KEY,
   codes TEXT NOT NULL DEFAULT '[]'
 );
+
+CREATE TABLE IF NOT EXISTS pa_auth_events (
+  id TEXT PRIMARY KEY,
+  user_id TEXT,
+  type TEXT NOT NULL,
+  detail TEXT,
+  ip TEXT,
+  user_agent TEXT,
+  created_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS pa_auth_events_user ON pa_auth_events (user_id, created_at);
 `;
 
 /** Individual statements, for drivers that execute one at a time. */

@@ -14,6 +14,6 @@ export type { TwoFactorSetupProps } from "./TwoFactorSetup.js";
 export { useAuth } from "./useAuth.js";
 export type { AuthStatus, UseAuth } from "./useAuth.js";
 export { createClient, ClientError } from "./client.js";
-export type { PasswordlessClient, PasskeyInfo, PublicUser, SessionState, TotpEnrollment } from "./client.js";
+export type { PasswordlessClient, PasskeyInfo, PublicUser, SessionState, TotpEnrollment, AuthEvent, AuthEventType } from "./client.js";
 export { encodeQr, qrToSvg } from "./qr.js";
 export type { QrResult } from "./qr.js";

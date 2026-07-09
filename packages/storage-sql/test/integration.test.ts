@@ -88,6 +88,29 @@ describe("SQL storage — full flow", () => {
     expect((await after!.json()).authenticated).toBe(false);
   });
 
+  test("audit events persist to SQLite and are queryable + prunable", async () => {
+    const { auth, email, storage } = await setup();
+
+    // Full login (magic link + OTP) records a login event through the SQL adapter.
+    await auth.handler(req("/api/auth/magic-link/start", { method: "POST", body: JSON.stringify({ email: "auditor@example.com" }) }));
+    const u = new URL(/(https:\/\/\S+verify\S+)/.exec(email.last!.text)![1]!);
+    const verify = await auth.handler(req(u.pathname + u.search));
+    const cookie = cookiesFrom(verify!);
+    const code = /(\d{6})/.exec(email.last!.text)![1]!;
+    const otp = await auth.handler(req("/api/auth/otp/verify", { method: "POST", cookie, body: JSON.stringify({ code }) }));
+
+    const audit = await auth.handler(req("/api/auth/audit", { cookie: cookiesFrom(otp!, cookie) }));
+    const { events } = await audit!.json();
+    expect(events.some((e: any) => e.type === "login" && e.detail?.method === "email_otp")).toBe(true);
+
+    // Direct adapter round-trip: list returns the row, prune removes it.
+    const user = (await storage.getUserByEmail("auditor@example.com"))!;
+    const listed = await storage.listAuthEvents!(user.id);
+    expect(listed.length).toBeGreaterThan(0);
+    await storage.deleteAuthEventsBefore!(Date.now() + 1);
+    expect((await storage.listAuthEvents!(user.id)).length).toBe(0);
+  });
+
   test("rate limiting trips after the configured max", async () => {
     const { auth } = await setup();
     let last: Response | null = null;

@@ -9,6 +9,8 @@ export { AuthError } from "./types.js";
 export type {
   AuthConfig,
   AuthErrorCode,
+  AuthEvent,
+  AuthEventType,
   CookieOptions,
   Credential,
   EmailAdapter,
@@ -35,6 +37,6 @@ export {
   sha256,
   timingSafeEqual,
 } from "./crypto.js";
-export { magicLinkEmail, otpEmail } from "./emails.js";
+export { magicLinkEmail, otpEmail, newDeviceEmail } from "./emails.js";
 export { createSession, destroySession, resolveSession } from "./session.js";
 export { generateRecoveryCodes, redeemRecoveryCode, recoveryCodesRemaining } from "./recovery.js";
