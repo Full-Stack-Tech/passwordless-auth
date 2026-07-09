@@ -125,6 +125,8 @@ async function dispatch(route: string, request: Request, url: URL, cfg: Resolved
 
     case "POST /otp/verify":
       return handleOtpVerify(request, cfg);
+    case "POST /otp/resend":
+      return handleOtpResend(request, cfg);
     case "POST /totp/verify":
       return handleTotpVerify(request, cfg);
 
@@ -217,15 +219,7 @@ async function handleMagicLinkVerify(request: Request, url: URL, cfg: ResolvedCo
 
   if (cfg.secondFactor === "otp") {
     // Email OTP is the 2FA step: mint a code, email it, stash its id in a cookie.
-    const { id: otpId, secret: code } = await issueVerification(cfg.storage, {
-      identifier: user.email,
-      type: "email_otp",
-      kind: "otp",
-      digits: cfg.otpDigits,
-      ttlMs: cfg.otpTtlMs,
-    });
-    await cfg.email.send({ to: user.email, from: cfg.magicLinkFrom, ...otpEmail(cfg.rpName, code) });
-    headers.append("Set-Cookie", serializeCookie(OTP_COOKIE, otpId, cookieOpts(cfg, Math.ceil(cfg.otpTtlMs / 1000))));
+    headers.append("Set-Cookie", await issueEmailOtp(cfg, user.email));
     headers.set("Location", `${appOrigin}/?auth=otp`);
     return new Response(null, { status: 302, headers });
   }
@@ -235,6 +229,40 @@ async function handleMagicLinkVerify(request: Request, url: URL, cfg: ResolvedCo
 }
 
 // ---- second factor: email OTP ----------------------------------------------
+
+// Mints an email OTP for the user, emails it, and returns the Set-Cookie value
+// that stashes the pending verification id. Shared by magic-link verify and the
+// /otp/resend endpoint so both mint codes identically.
+async function issueEmailOtp(cfg: ResolvedConfig, email: string): Promise<string> {
+  const { id: otpId, secret: code } = await issueVerification(cfg.storage, {
+    identifier: email,
+    type: "email_otp",
+    kind: "otp",
+    digits: cfg.otpDigits,
+    ttlMs: cfg.otpTtlMs,
+  });
+  await cfg.email.send({ to: email, from: cfg.magicLinkFrom, ...otpEmail(cfg.rpName, code) });
+  return serializeCookie(OTP_COOKIE, otpId, cookieOpts(cfg, Math.ceil(cfg.otpTtlMs / 1000)));
+}
+
+// Re-send the email OTP for a pending (mfa-unsatisfied) session. Rate-limited by
+// IP and per-account to prevent using it as an email-flooding primitive.
+async function handleOtpResend(request: Request, cfg: ResolvedConfig): Promise<Response> {
+  await guardIp(cfg, request, "otp");
+  if (cfg.secondFactor !== "otp") throw new AuthError("bad_request", "Email OTP isn't the configured second factor.", 400);
+
+  const session = await resolveSession(cfg.storage, parseCookies(request.headers.get("cookie"))[cfg.cookieName]);
+  if (!session) throw new AuthError("bad_request", "No pending sign-in.", 400);
+  if (session.mfaSatisfied) return json({ ok: true });
+
+  const user = await cfg.storage.getUserById(session.userId);
+  if (!user) throw new AuthError("bad_request", "No pending sign-in.", 400);
+
+  await enforceRateLimit(cfg, `otp-resend:${user.email}`);
+  const headers = new Headers();
+  headers.append("Set-Cookie", await issueEmailOtp(cfg, user.email));
+  return json({ ok: true }, 200, headers);
+}
 
 async function handleOtpVerify(request: Request, cfg: ResolvedConfig): Promise<Response> {
   await guardIp(cfg, request, "otp");

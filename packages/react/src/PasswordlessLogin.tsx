@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { PasswordlessClient } from "./client.js";
+import { OtpInput } from "./OtpInput.js";
 
 export interface PasswordlessLoginProps {
   client: PasswordlessClient;
@@ -33,10 +34,18 @@ export function PasswordlessLogin(props: PasswordlessLoginProps) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resendIn, setResendIn] = useState(0);
 
   useEffect(() => {
     if (props.startOnOtp) setView("otp");
   }, [props.startOnOtp]);
+
+  // Count down the resend cooldown once per second while it's active.
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const t = setTimeout(() => setResendIn((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
 
   const passkeySupported = props.client.isPasskeySupported();
 
@@ -66,14 +75,24 @@ export function PasswordlessLogin(props: PasswordlessLoginProps) {
     });
   };
 
-  const onVerify = (e: React.FormEvent) => {
-    e.preventDefault();
-    return run(async () => {
-      if (props.mfaMethod === "totp") await props.client.verifyTotp(code);
-      else await props.client.verifyOtp(code);
+  const verify = (value: string) =>
+    run(async () => {
+      if (props.mfaMethod === "totp") await props.client.verifyTotp(value);
+      else await props.client.verifyOtp(value);
       props.onAuthenticated?.();
     });
+
+  const onVerify = (e: React.FormEvent) => {
+    e.preventDefault();
+    return verify(code);
   };
+
+  const onResend = () =>
+    run(async () => {
+      await props.client.resendOtp();
+      setCode("");
+      setResendIn(30); // start the cooldown
+    });
 
   return (
     <div style={S.center}>
@@ -130,18 +149,28 @@ export function PasswordlessLogin(props: PasswordlessLoginProps) {
                 ? "Enter the 6-digit code from your authenticator app."
                 : "Enter the 6-digit code we emailed you."}
             </p>
-            <input
-              style={{ ...S.input, letterSpacing: "0.3em", textAlign: "center", fontSize: 20 }}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              placeholder="000000"
+            <OtpInput
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
-              required
+              onChange={setCode}
+              onComplete={verify}
+              disabled={busy}
+              autoFocus
+              accent={accent}
+              ariaLabel={props.mfaMethod === "totp" ? "Authenticator code" : "Emailed code"}
             />
             <button style={{ ...S.button, background: accent, color: "#fff" }} type="submit" disabled={busy || code.length < 6}>
               {busy ? "Verifying…" : "Verify & sign in"}
             </button>
+            {props.mfaMethod !== "totp" && (
+              <button
+                type="button"
+                style={{ ...S.linkButton, opacity: resendIn > 0 || busy ? 0.5 : 1 }}
+                onClick={onResend}
+                disabled={busy || resendIn > 0}
+              >
+                {resendIn > 0 ? `Resend code in ${resendIn}s` : "Didn't get it? Resend code"}
+              </button>
+            )}
           </form>
         )}
 
@@ -169,6 +198,7 @@ const S: Record<string, CSSProperties> = {
   outline: { background: "#fff", color: "#1f2937", border: "1px solid #e2e8f0" },
   input: { width: "100%", padding: ".75rem .9rem", borderRadius: 10, border: "1px solid #e2e8f0", fontSize: 15, boxSizing: "border-box", marginTop: 10 },
   or: { color: "#94a3b8", fontSize: 12, textTransform: "uppercase", letterSpacing: ".08em", margin: "16px 0 4px" },
+  linkButton: { display: "block", width: "100%", background: "none", border: "none", color: "#64748b", fontSize: 13, cursor: "pointer", marginTop: 12, textDecoration: "underline" },
   msg: { color: "#334155", fontSize: 15, margin: "8px 0 4px", lineHeight: 1.5 },
   notice: { background: "#fef2f2", border: "1px solid #fecaca", color: "#b91c1c", borderRadius: 10, padding: ".7rem .9rem", fontSize: 13, margin: "0 0 14px", textAlign: "left" },
   error: { background: "#fff7ed", border: "1px solid #fed7aa", color: "#c2410c", borderRadius: 10, padding: ".7rem .9rem", fontSize: 13, margin: "0 0 14px", textAlign: "left" },

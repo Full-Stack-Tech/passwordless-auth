@@ -94,6 +94,48 @@ describe("magic link + email OTP 2FA", () => {
     expect(meBody.user.hasPasskey).toBe(false);
   });
 
+  test("resend issues a fresh OTP that satisfies MFA", async () => {
+    const { auth, email } = makeAuth();
+    const c = jar();
+    await auth.handler(req("/api/auth/magic-link/start", {
+      method: "POST",
+      body: JSON.stringify({ email: "allowed@example.com" }),
+    }));
+    const link = /(https:\/\/[^\s"]+verify[^\s"]*)/.exec(email.last!.text)![1]!;
+    const u = new URL(link);
+    const verify = await auth.handler(req(u.pathname + u.search));
+    c.absorb(verify!);
+    const sentAfterLink = email.sent.length;
+
+    // Resend -> a new code email goes out and the OTP cookie is refreshed.
+    const resend = await auth.handler(req("/api/auth/otp/resend", {
+      method: "POST",
+      cookie: c.header(),
+      body: "{}",
+    }));
+    expect(resend!.status).toBe(200);
+    expect(email.sent.length).toBe(sentAfterLink + 1);
+    c.absorb(resend!);
+
+    // The freshly resent code completes 2FA.
+    const code = /(\d{6})/.exec(email.last!.text)![1]!;
+    const otp = await auth.handler(req("/api/auth/otp/verify", {
+      method: "POST",
+      cookie: c.header(),
+      body: JSON.stringify({ code }),
+    }));
+    expect(otp!.status).toBe(200);
+    c.absorb(otp!);
+    const me = await auth.handler(req("/api/auth/session", { cookie: c.header() }));
+    expect((await me!.json()).authenticated).toBe(true);
+  });
+
+  test("resend without a pending session is rejected", async () => {
+    const { auth } = makeAuth();
+    const bad = await auth.handler(req("/api/auth/otp/resend", { method: "POST", body: "{}" }));
+    expect(bad!.status).toBe(400);
+  });
+
   test("wrong OTP is rejected and does not satisfy MFA", async () => {
     const { auth, email } = makeAuth();
     const c = jar();
