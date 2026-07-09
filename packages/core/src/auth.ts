@@ -301,7 +301,10 @@ async function handleTotpVerify(request: Request, cfg: ResolvedConfig): Promise<
   if (session.mfaSatisfied) return json({ ok: true });
 
   const user = await cfg.storage.getUserById(session.userId);
-  if (!user) throw new AuthError("not_found", "Account not found.", 400);
+  // A missing user behind a valid pending session is an internal inconsistency,
+  // not a distinct outcome — surface it as an ordinary code mismatch so the
+  // response can't be used to probe account state.
+  if (!user) throw new AuthError("invalid_token", "That code didn't match.", 400);
   const ok = await verifyTotpLogin(cfg.storage, user.id, code, cfg.rpName, user.email, cfg.secret);
   if (!ok) throw new AuthError("invalid_token", "That code didn't match.", 400);
 
@@ -324,7 +327,14 @@ async function handlePasskeyAuthFinish(request: Request, cfg: ResolvedConfig): P
     response: body.response,
   });
   if (!isEmailAllowed(user.email, cfg.allowedEmails)) {
-    throw new AuthError("not_allowed", "This account isn't permitted here.", 403);
+    // The passkey was valid but the account isn't allow-listed. By default we
+    // stay indistinguishable from a failed authentication so an attacker can't
+    // learn that a given credential/account is real-but-blocked. Opt in to the
+    // friendlier "ask an admin" signal with `revealAllowlistDenial: true`.
+    if (cfg.revealAllowlistDenial) {
+      throw new AuthError("not_allowed", "This account isn't permitted here.", 403);
+    }
+    throw new AuthError("invalid_token", "Passkey authentication failed.", 400);
   }
   // A passkey with user verification is a strong single factor — no extra 2FA.
   const { token } = await createSession(cfg.storage, {
@@ -503,7 +513,9 @@ async function requireSession(request: Request, cfg: ResolvedConfig): Promise<{ 
   const session = await resolveSession(cfg.storage, token);
   if (!session || !session.mfaSatisfied) throw new AuthError("not_allowed", "Sign in required.", 401);
   const user = await cfg.storage.getUserById(session.userId);
-  if (!user) throw new AuthError("not_found", "Account not found.", 401);
+  // Session resolved but the user row is gone — treat as not-signed-in rather
+  // than confirming an account existed.
+  if (!user) throw new AuthError("not_allowed", "Sign in required.", 401);
   return { session, user };
 }
 
@@ -626,6 +638,7 @@ function resolveConfig(c: AuthConfig): ResolvedConfig {
     userVerification: c.passkey?.userVerification ?? "required",
     recoveryCount: c.recovery?.count ?? 10,
     allowedEmails: c.allowedEmails,
+    revealAllowlistDenial: c.revealAllowlistDenial ?? false,
     onSignUp: c.onSignUp,
   };
 }

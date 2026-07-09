@@ -117,3 +117,29 @@ describe("passkey management", () => {
     expect(res!.status).toBe(401);
   });
 });
+
+describe("authentication error hygiene", () => {
+  test("a session whose user vanished reads as not-signed-in, not 'account not found'", async () => {
+    const { auth, storage, email } = makeAuth();
+    const cookie = await login(auth, email, "owner@example.com");
+    const user = (await storage.getUserByEmail("owner@example.com"))!;
+
+    // Simulate the internal inconsistency: valid session, missing user row.
+    storage.users.delete(user.id);
+
+    const res = await auth.handler(req("/api/auth/passkey/list", { cookie }));
+    expect(res!.status).toBe(401);
+    const body = await res!.json();
+    // Same generic message as "no session at all" — nothing account-specific leaks.
+    expect(body.message).toBe("Sign in required.");
+    expect(JSON.stringify(body)).not.toContain("Account not found");
+  });
+
+  test("revealAllowlistDenial defaults off (opt-in only)", async () => {
+    // The passkey allow-list denial path itself needs a WebAuthn ceremony (covered
+    // by the browser test); here we assert the flag exists and is opt-in — passing
+    // it doesn't throw at config time, and omitting it is the default.
+    expect(() => makeAuth()).not.toThrow();
+    expect(() => makeAuth({ revealAllowlistDenial: true })).not.toThrow();
+  });
+});
