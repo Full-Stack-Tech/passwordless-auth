@@ -125,6 +125,39 @@ export default {
 const who = await auth.getSession(request); // { session, user } | null
 ```
 
+## Known limitations
+
+Auth software should publish its sharp edges, not hide them. As of `v0.1`:
+
+**Recovery & availability**
+- **No account-recovery flow — email is the root of trust.** Lose access to both
+  your email *and* every passkey and there's no self-service recovery; a site
+  operator must intervene manually. Register a **second passkey** (or use synced
+  passkeys) and keep your email recoverable.
+- **The default magic-link + email-OTP is one channel, two steps — not true
+  two-factor.** Both land in the same inbox. It stops password reuse; it is not
+  independent-factor security. For a real second factor, use a **passkey** or TOTP.
+- Login availability depends on **email deliverability**.
+
+**Security hardening still owed**
+- Passkeys are accepted **without required user verification**, yet treated as a
+  strong single factor.
+- **Rate limiting is thin** — only on magic-link requests, per-email, non-atomic;
+  no IP throttle or brute-force lockout.
+- The gateway does **not validate the `rd` return-URL** (open-redirect risk).
+- **TOTP secrets are stored unencrypted** at rest (recovery codes are hashed).
+- CSRF defense is `SameSite=Lax` cookies only; no audit log.
+
+**Missing management features**
+- No passkey management (list/delete), no "sign out everywhere," no expired-row
+  cleanup.
+
+**Maturity:** `v0.1.0`, **not yet independently audited**. Clean-room and
+test-verified, but new — weigh that before trusting it with vulnerable users.
+
+These are tracked in the [**v0.2 hardening milestone**](https://github.com/Full-Stack-Tech/passwordless-auth/milestones).
+Contributions welcome (AGPL).
+
 ## License
 
 **GNU AGPL-3.0-or-later** — passwordless-auth is [free software](https://www.gnu.org/philosophy/free-sw.html),
