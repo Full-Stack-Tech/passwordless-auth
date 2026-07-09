@@ -1,6 +1,6 @@
 {
   "name": "@fullstacktechnyc/passwordless-email-smtp",
-  "version": "0.2.1",
+  "version": "1.0.0",
   "description": "SMTP email adapter for @fullstacktechnyc/passwordless-core (nodemailer). Node-only — kept separate so nodemailer never enters an edge bundle.",
   "license": "AGPL-3.0-or-later",
   "type": "module",

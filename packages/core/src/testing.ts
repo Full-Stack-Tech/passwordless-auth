@@ -118,6 +118,12 @@ export class MemoryStorage implements StorageAdapter {
     return this.recovery.get(userId) ?? null;
   }
 
+  async deleteExpired(now: number) {
+    for (const [id, s] of this.sessions) if (s.expiresAt < now) this.sessions.delete(id);
+    for (const [id, v] of this.verifications) if (v.expiresAt < now) this.verifications.delete(id);
+    for (const [k, r] of this.rate) if (r.resetAt < now) this.rate.delete(k);
+  }
+
   async rateLimitHit(key: string, windowMs: number) {
     const now = Date.now();
     const cur = this.rate.get(key);

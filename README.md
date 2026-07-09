@@ -129,29 +129,27 @@ const who = await auth.getSession(request); // { session, user } | null
 
 Auth software should publish its sharp edges, not hide them.
 
-**Fixed in `v0.2`:** account **recovery codes** (`/recovery/generate` · `/redeem`),
-passkeys **require user verification** by default, gateway **validates the `rd`
-return-URL** (open-redirect closed), **"sign out everywhere"** (`/logout-all`),
-**passkey management** (list/rename/delete + `<PasskeyManager>` with a backup-passkey
-nudge), and **per-IP rate limiting** across the brute-force surface.
+The full engineering hardening list is done as of **1.0** — recovery codes,
+passkey UV, open-redirect fix, sign-out-everywhere, passkey management + backup
+nudge, per-IP rate limiting, **encrypted TOTP secrets at rest**, and **scheduled
+expired-row cleanup** (`storage.deleteExpired(Date.now())`). An internal
+[security review](SECURITY-AUDIT.md) was completed (it caught and fixed a
+correctness bug in numeric-code generation).
 
-**Still true (weigh before trusting with vulnerable users):**
+**Residual risk — read before high-stakes production:**
+- **No independent third-party audit yet.** The internal self-review is not a
+  substitute ([#10](https://github.com/Full-Stack-Tech/passwordless-auth/issues/10)).
 - **The default magic-link + email-OTP is one channel, two steps — not true
-  two-factor.** Both land in the same inbox. It stops password reuse; it is not
-  independent-factor security. For a real second factor use a **passkey** or TOTP.
-  Login availability also depends on **email deliverability**.
-- **TOTP secrets are stored unencrypted** at rest; recovery codes are hashed
-  ([#8](https://github.com/Full-Stack-Tech/passwordless-auth/issues/8)).
-- No audit log ([#9](https://github.com/Full-Stack-Tech/passwordless-auth/issues/9)),
-  no expired-row cleanup ([#7](https://github.com/Full-Stack-Tech/passwordless-auth/issues/7)).
-- Per-IP limiting has **no progressive account lockout** yet, and the counter is
-  non-atomic under heavy concurrency.
-- CSRF defense is `SameSite=Lax` cookies only.
-- **`v0.2.1`, not yet independently audited** ([#10](https://github.com/Full-Stack-Tech/passwordless-auth/issues/10)).
-  Clean-room and test-verified, but young.
+  two-factor.** Both land in the same inbox. For real independent-factor security
+  use a **passkey** or TOTP. Availability also depends on **email deliverability**.
+- **Per-IP rate limiting trusts your proxy** to set `cf-connecting-ip` /
+  `x-forwarded-for`; a directly-exposed origin lets clients spoof it. No
+  progressive account lockout yet; counters are non-atomic under heavy load.
+- CSRF defense is `SameSite=Lax` cookies only. No audit log yet
+  ([#9](https://github.com/Full-Stack-Tech/passwordless-auth/issues/9)).
 
-Tracked in the [**v0.2 hardening milestone**](https://github.com/Full-Stack-Tech/passwordless-auth/milestones).
-Contributions welcome (AGPL).
+See [`SECURITY-AUDIT.md`](SECURITY-AUDIT.md) for the full review. Contributions
+welcome (AGPL).
 
 **If you get locked out:** use a **passkey** (works without email), else request a
 new **magic link**, else redeem a **recovery code**; if you've lost all three, a

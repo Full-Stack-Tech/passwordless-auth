@@ -41,18 +41,18 @@ export function randomToken(bytes = 32): string {
   return base64urlEncode(buf);
 }
 
-/** Numeric OTP of `digits` length, uniformly distributed (rejection sampling). */
+/** Numeric code of `digits` length, one digit at a time with per-byte rejection
+ *  sampling (unbiased). Works for any length — unlike a single-integer approach,
+ *  which overflows/deadlocks once 10^digits exceeds 2^32. */
 export function randomNumericCode(digits = 6): string {
-  const max = 10 ** digits;
-  // Reject values in the biased tail so every code is equally likely.
-  const limit = Math.floor(0xffffffff / max) * max;
-  const buf = new Uint32Array(1);
-  let n: number;
-  do {
+  const buf = new Uint8Array(1);
+  let out = "";
+  while (out.length < digits) {
     crypto.getRandomValues(buf);
-    n = buf[0]!;
-  } while (n >= limit);
-  return (n % max).toString().padStart(digits, "0");
+    // Reject the biased tail (250..255) so each digit 0-9 is equally likely.
+    if (buf[0]! < 250) out += (buf[0]! % 10).toString();
+  }
+  return out;
 }
 
 // ---- hashing / hmac --------------------------------------------------------
@@ -82,6 +82,39 @@ export async function hmacSign(secret: string, data: string): Promise<string> {
 export async function hmacVerify(secret: string, data: string, signature: string): Promise<boolean> {
   const expected = await hmacSign(secret, data);
   return timingSafeEqual(signature, expected);
+}
+
+// ---- symmetric encryption (AES-GCM) ----------------------------------------
+// For secrets that must be recoverable (e.g. TOTP seeds), not just verified.
+// The key is derived from the app signing secret; ciphertext is prefixed "enc:"
+// so legacy plaintext values can be detected and migrated transparently.
+
+const ENC_PREFIX = "enc:";
+
+export async function deriveAesKey(secret: string): Promise<CryptoKey> {
+  const material = await crypto.subtle.digest("SHA-256", encoder.encode(secret));
+  return crypto.subtle.importKey("raw", material, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+}
+
+export async function encryptString(key: CryptoKey, plaintext: string): Promise<string> {
+  const iv = new Uint8Array(12);
+  crypto.getRandomValues(iv);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoder.encode(plaintext)));
+  const out = new Uint8Array(iv.length + ct.length);
+  out.set(iv, 0);
+  out.set(ct, iv.length);
+  return ENC_PREFIX + base64urlEncode(out);
+}
+
+/** Decrypt an "enc:"-prefixed blob. Values without the prefix are returned as-is
+ *  (legacy plaintext), so upgrading to encryption doesn't break existing rows. */
+export async function decryptString(key: CryptoKey, value: string): Promise<string> {
+  if (!value.startsWith(ENC_PREFIX)) return value;
+  const data = base64urlDecode(value.slice(ENC_PREFIX.length));
+  const iv = data.slice(0, 12);
+  const ct = data.slice(12);
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct);
+  return decodeUtf8(new Uint8Array(pt));
 }
 
 // ---- constant-time compare -------------------------------------------------

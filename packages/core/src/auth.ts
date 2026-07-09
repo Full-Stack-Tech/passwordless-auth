@@ -274,7 +274,7 @@ async function handleTotpVerify(request: Request, cfg: ResolvedConfig): Promise<
 
   const user = await cfg.storage.getUserById(session.userId);
   if (!user) throw new AuthError("not_found", "Account not found.", 400);
-  const ok = await verifyTotpLogin(cfg.storage, user.id, code, cfg.rpName, user.email);
+  const ok = await verifyTotpLogin(cfg.storage, user.id, code, cfg.rpName, user.email, cfg.secret);
   if (!ok) throw new AuthError("invalid_token", "That code didn't match.", 400);
 
   await markMfaSatisfied(cfg.storage, session.id);
@@ -374,14 +374,14 @@ async function ownedCredential(cfg: ResolvedConfig, userId: string, credentialId
 
 async function handleTotpEnrollStart(request: Request, cfg: ResolvedConfig): Promise<Response> {
   const auth = await requireSession(request, cfg);
-  const enrollment = await beginTotpEnrollment(cfg.storage, auth.user.id, cfg.rpName, auth.user.email);
+  const enrollment = await beginTotpEnrollment(cfg.storage, auth.user.id, cfg.rpName, auth.user.email, cfg.secret);
   return json(enrollment);
 }
 
 async function handleTotpEnrollVerify(request: Request, cfg: ResolvedConfig): Promise<Response> {
   const auth = await requireSession(request, cfg);
   const body = await readJson(request);
-  const ok = await verifyTotpEnrollment(cfg.storage, auth.user.id, String(body.code ?? ""), cfg.rpName, auth.user.email);
+  const ok = await verifyTotpEnrollment(cfg.storage, auth.user.id, String(body.code ?? ""), cfg.rpName, auth.user.email, cfg.secret);
   if (!ok) throw new AuthError("invalid_token", "That code didn't match.", 400);
   return json({ ok: true });
 }

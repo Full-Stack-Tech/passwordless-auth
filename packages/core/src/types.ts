@@ -122,6 +122,10 @@ export interface StorageAdapter {
 
   // rate limiting — atomic-ish counter with a TTL window
   rateLimitHit(key: string, windowMs: number): Promise<{ count: number; resetAt: number }>;
+
+  /** Purge expired sessions, verifications, and rate-limit rows. Call on a
+   *  schedule (Workers Cron, a gateway timer, etc.). */
+  deleteExpired(now: number): Promise<void>;
 }
 
 // ---- Email adapter ---------------------------------------------------------

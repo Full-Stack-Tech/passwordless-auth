@@ -27,6 +27,9 @@ export { parseCookies, serializeCookie } from "./cookies.js";
 export {
   base64urlDecode,
   base64urlEncode,
+  decryptString,
+  deriveAesKey,
+  encryptString,
   randomNumericCode,
   randomToken,
   sha256,

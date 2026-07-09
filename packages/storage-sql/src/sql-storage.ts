@@ -234,5 +234,11 @@ export function createSqlStorage(driver: SqlDriver): SqlStorage {
       await driver.run(`UPDATE pa_rate_limits SET count = count + 1 WHERE key = ?`, [key]);
       return { count: Number(cur.count) + 1, resetAt: Number(cur.reset_at) };
     },
+
+    async deleteExpired(now) {
+      await driver.run(`DELETE FROM pa_sessions WHERE expires_at < ?`, [now]);
+      await driver.run(`DELETE FROM pa_verifications WHERE expires_at < ?`, [now]);
+      await driver.run(`DELETE FROM pa_rate_limits WHERE reset_at < ?`, [now]);
+    },
   };
 }

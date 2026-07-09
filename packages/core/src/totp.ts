@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import * as OTPAuth from "otpauth";
-import { randomNumericCode, sha256, timingSafeEqual } from "./crypto.js";
+import { decryptString, deriveAesKey, encryptString, randomNumericCode, sha256, timingSafeEqual } from "./crypto.js";
 import type { StorageAdapter, TotpSecret } from "./types.js";
 
 // Authenticator-app 2FA (TOTP, RFC 6238) via `otpauth` — zero-dependency and
@@ -34,21 +34,23 @@ export async function beginTotpEnrollment(
   userId: string,
   issuer: string,
   accountLabel: string,
+  appSecret: string,
   now = Date.now(),
 ): Promise<TotpEnrollment> {
   const secret = new OTPAuth.Secret({ size: 20 }).base32;
   const recoveryPlain = Array.from({ length: 10 }, () => randomNumericCode(10));
   const recoveryCodes = await Promise.all(recoveryPlain.map((c) => sha256(c)));
+  const key = await deriveAesKey(appSecret);
   const record: TotpSecret = {
     userId,
-    secret,
+    secret: await encryptString(key, secret), // encrypted at rest
     verified: false,
     recoveryCodes,
     createdAt: now,
   };
   await storage.setTotp(record);
   return {
-    secret,
+    secret, // plaintext, shown once for the authenticator app / QR
     uri: totp(secret, issuer, accountLabel).toString(),
     recoveryCodes: recoveryPlain,
   };
@@ -61,10 +63,12 @@ export async function verifyTotpEnrollment(
   code: string,
   issuer: string,
   accountLabel: string,
+  appSecret: string,
 ): Promise<boolean> {
   const rec = await storage.getTotp(userId);
   if (!rec) return false;
-  const delta = totp(rec.secret, issuer, accountLabel).validate({ token: code, window: 1 });
+  const secret = await decryptString(await deriveAesKey(appSecret), rec.secret);
+  const delta = totp(secret, issuer, accountLabel).validate({ token: code, window: 1 });
   if (delta === null) return false;
   await storage.setTotp({ ...rec, verified: true });
   await storage.updateUser(userId, { totpEnabled: true });
@@ -78,11 +82,13 @@ export async function verifyTotpLogin(
   code: string,
   issuer: string,
   accountLabel: string,
+  appSecret: string,
 ): Promise<boolean> {
   const rec = await storage.getTotp(userId);
   if (!rec || !rec.verified) return false;
 
-  const delta = totp(rec.secret, issuer, accountLabel).validate({ token: code, window: 1 });
+  const secret = await decryptString(await deriveAesKey(appSecret), rec.secret);
+  const delta = totp(secret, issuer, accountLabel).validate({ token: code, window: 1 });
   if (delta !== null) return true;
 
   // Fall back to single-use recovery codes.
