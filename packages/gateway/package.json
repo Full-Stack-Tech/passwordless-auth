@@ -1,6 +1,6 @@
 {
   "name": "@fullstacktechnyc/passwordless-gateway",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Passwordless forward-auth gateway for Caddy / nginx / Traefik. Protect any self-hosted service with passkeys + magic links — zero per-service code.",
   "license": "AGPL-3.0-or-later",
   "type": "module",
