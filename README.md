@@ -75,7 +75,7 @@ passkey. Everything above nudges in that direction on purpose. See
 | `@fullstacktechnyc/passwordless-storage-sql` | ✅ built | D1 · `node:sqlite` · `bun:sqlite` · **Postgres** drivers |
 | `@fullstacktechnyc/passwordless-email` | ✅ built | Cloudflare Email · Resend · Mailgun |
 | `@fullstacktechnyc/passwordless-email-smtp` | ✅ built | SMTP (nodemailer), Node-only |
-| `@fullstacktechnyc/passwordless-react` | ✅ built | `<AuthGate>` · `<PasswordlessLogin>` · `useAuth()` · headless `./client` |
+| `@fullstacktechnyc/passwordless-react` | ✅ built | `<AuthGate>` · `<PasswordlessLogin>` · `<TwoFactorSetup>` · `<OtpInput>` · `useAuth()` · headless `./client` |
 | `@fullstacktechnyc/passwordless-gateway` | ✅ built | Caddy/nginx/Traefik forward-auth server |
 | `@fullstacktechnyc/passwordless-cli` | ✅ built | `passwordless-auth init` · `secret` · `schema` |
 
@@ -124,6 +124,36 @@ export default {
 // Anywhere in your app:
 const who = await auth.getSession(request); // { session, user } | null
 ```
+
+## Two-factor UI (React)
+
+The login card handles the **code-entry** side of 2FA out of the box — a
+segmented, paste-aware [`<OtpInput>`](packages/react/src/OtpInput.tsx) with
+auto-advance, auto-submit, and (for email OTP) a resend-with-cooldown button:
+
+```tsx
+import { PasswordlessLogin, createClient } from "@fullstacktechnyc/passwordless-react";
+
+const client = createClient({ basePath: "/api/auth" });
+
+<PasswordlessLogin client={client} appName="Example" mfaMethod="otp" onAuthenticated={reload} />
+```
+
+For **authenticator-app enrollment**, drop in
+[`<TwoFactorSetup>`](packages/react/src/TwoFactorSetup.tsx) on an authenticated
+page. It fetches the secret, renders a **self-contained QR** (a dependency-free,
+in-package encoder — no external QR service), offers a manual setup key, verifies
+a code, then reveals single-use recovery codes:
+
+```tsx
+import { TwoFactorSetup } from "@fullstacktechnyc/passwordless-react";
+
+<TwoFactorSetup client={client} onEnrolled={() => setDone(true)} />
+```
+
+Both are also usable headlessly via the client: `enrollTotp()`,
+`confirmTotpEnrollment(code)`, `verifyOtp(code)`, `verifyTotp(code)`,
+`resendOtp()`, plus the standalone `encodeQr()` / `qrToSvg()` helpers.
 
 ## Known limitations
 

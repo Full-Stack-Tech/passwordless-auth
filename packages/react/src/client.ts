@@ -27,6 +27,17 @@ export interface PasskeyInfo {
   lastUsedAt: number | null;
 }
 
+/** Returned by `enrollTotp()` — everything the user needs to add an authenticator
+ *  app. Shown ONCE; the server only keeps the (encrypted) secret + code hashes. */
+export interface TotpEnrollment {
+  /** Base32 secret, for manual entry when a QR can't be scanned. */
+  secret: string;
+  /** `otpauth://` URI to render as a QR code. */
+  uri: string;
+  /** Single-use recovery codes — display once and tell the user to save them. */
+  recoveryCodes: string[];
+}
+
 export type SessionState =
   | { authenticated: true; user: PublicUser }
   | { authenticated: false; mfaPending?: boolean; method?: "otp" | "totp" | "off" };
@@ -35,6 +46,8 @@ export interface PasswordlessClient {
   getSession(): Promise<SessionState>;
   sendMagicLink(email: string): Promise<{ ok: boolean }>;
   verifyOtp(code: string): Promise<{ ok: boolean }>;
+  /** Re-send the email OTP for the current pending sign-in. Rate-limited server-side. */
+  resendOtp(): Promise<{ ok: boolean }>;
   verifyTotp(code: string): Promise<{ ok: boolean }>;
   /** Full passkey login (usernameless/discoverable). Resolves to the user. */
   loginWithPasskey(): Promise<PublicUser>;
@@ -47,6 +60,12 @@ export interface PasswordlessClient {
   logout(): Promise<void>;
   /** Revoke every session for the user (sign out everywhere). */
   logoutAll(): Promise<void>;
+  /** Begin authenticator-app (TOTP) enrollment. Requires an authenticated
+   *  session. Returns the secret/URI/recovery codes to show once. */
+  enrollTotp(): Promise<TotpEnrollment>;
+  /** Confirm TOTP enrollment with a code from the authenticator app. Throws if
+   *  the code doesn't match; resolves once 2FA is active on the account. */
+  confirmTotpEnrollment(code: string): Promise<{ ok: boolean }>;
   /** Generate fresh single-use account recovery codes (shown once). */
   generateRecoveryCodes(): Promise<string[]>;
   redeemRecoveryCode(email: string, code: string): Promise<{ remaining: number }>;
@@ -77,6 +96,9 @@ export function createClient(opts: { basePath?: string } = {}): PasswordlessClie
     },
     verifyOtp(code) {
       return call("/otp/verify", { method: "POST", body: JSON.stringify({ code }) });
+    },
+    resendOtp() {
+      return call<{ ok: boolean }>("/otp/resend", { method: "POST", body: "{}" });
     },
     verifyTotp(code) {
       return call("/totp/verify", { method: "POST", body: JSON.stringify({ code }) });
@@ -118,6 +140,12 @@ export function createClient(opts: { basePath?: string } = {}): PasswordlessClie
     },
     async logoutAll() {
       await call("/logout-all", { method: "POST" });
+    },
+    enrollTotp() {
+      return call<TotpEnrollment>("/totp/enroll/start", { method: "POST", body: "{}" });
+    },
+    confirmTotpEnrollment(code) {
+      return call<{ ok: boolean }>("/totp/enroll/verify", { method: "POST", body: JSON.stringify({ code }) });
     },
     async generateRecoveryCodes() {
       return (await call<{ codes: string[] }>("/recovery/generate", { method: "POST", body: "{}" })).codes;
