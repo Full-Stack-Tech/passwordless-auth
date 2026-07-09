@@ -3,6 +3,7 @@
 // prototyping. NOT for production (all state is lost on restart, single process).
 
 import type {
+  AuthEvent,
   Credential,
   EmailAdapter,
   EmailMessage,
@@ -134,6 +135,21 @@ export class MemoryStorage implements StorageAdapter {
     }
     cur.count++;
     return cur;
+  }
+
+  authEvents: AuthEvent[] = [];
+  async recordAuthEvent(e: AuthEvent) {
+    this.authEvents.push(e);
+  }
+  async listAuthEvents(userId: string, opts?: { limit?: number; before?: number }) {
+    const limit = Math.min(Math.max(1, opts?.limit ?? 50), 500);
+    return this.authEvents
+      .filter((e) => e.userId === userId && (opts?.before == null || e.createdAt < opts.before))
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, limit);
+  }
+  async deleteAuthEventsBefore(before: number) {
+    this.authEvents = this.authEvents.filter((e) => e.createdAt >= before);
   }
 }
 

@@ -27,6 +27,30 @@ export interface PasskeyInfo {
   lastUsedAt: number | null;
 }
 
+export type AuthEventType =
+  | "login"
+  | "login_failed"
+  | "logout"
+  | "logout_all"
+  | "new_device"
+  | "passkey_added"
+  | "passkey_removed"
+  | "passkey_renamed"
+  | "totp_enabled"
+  | "recovery_generated"
+  | "recovery_redeemed";
+
+/** One entry from the account's security audit log. */
+export interface AuthEvent {
+  id: string;
+  userId: string | null;
+  type: AuthEventType;
+  detail?: Record<string, unknown> | null;
+  ip?: string | null;
+  userAgent?: string | null;
+  createdAt: number;
+}
+
 /** Returned by `enrollTotp()` — everything the user needs to add an authenticator
  *  app. Shown ONCE; the server only keeps the (encrypted) secret + code hashes. */
 export interface TotpEnrollment {
@@ -69,6 +93,9 @@ export interface PasswordlessClient {
   /** Generate fresh single-use account recovery codes (shown once). */
   generateRecoveryCodes(): Promise<string[]>;
   redeemRecoveryCode(email: string, code: string): Promise<{ remaining: number }>;
+  /** Recent security events for the signed-in user (most recent first). Empty if
+   *  the server's storage adapter doesn't keep an audit log. */
+  getAuthEvents(opts?: { limit?: number; before?: number }): Promise<AuthEvent[]>;
   /** True if this browser can do WebAuthn at all. */
   isPasskeySupported(): boolean;
 }
@@ -152,6 +179,13 @@ export function createClient(opts: { basePath?: string } = {}): PasswordlessClie
     },
     async redeemRecoveryCode(email, code) {
       return call<{ remaining: number }>("/recovery/redeem", { method: "POST", body: JSON.stringify({ email, code }) });
+    },
+    async getAuthEvents(opts) {
+      const q = new URLSearchParams();
+      if (opts?.limit != null) q.set("limit", String(opts.limit));
+      if (opts?.before != null) q.set("before", String(opts.before));
+      const qs = q.toString();
+      return (await call<{ events: AuthEvent[] }>(`/audit${qs ? `?${qs}` : ""}`)).events;
     },
     isPasskeySupported() {
       return typeof window !== "undefined" && !!window.PublicKeyCredential;

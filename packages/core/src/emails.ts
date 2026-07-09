@@ -38,6 +38,31 @@ export function otpEmail(rpName: string, code: string): Pick<EmailMessage, "subj
   };
 }
 
+export function newDeviceEmail(
+  rpName: string,
+  info: { ip?: string | null; userAgent?: string | null; when: string },
+): Pick<EmailMessage, "subject" | "html" | "text"> {
+  const rows = [
+    ["When", info.when],
+    ["IP address", info.ip || "unknown"],
+    ["Device", info.userAgent || "unknown"],
+  ]
+    .map(
+      ([k, v]) =>
+        `<tr><td style="color:#64748b;font-size:13px;padding:4px 12px 4px 0">${escapeHtml(k!)}</td><td style="font-size:13px">${escapeHtml(v!)}</td></tr>`,
+    )
+    .join("");
+  const body = `
+    <p style="font-size:15px;line-height:1.5;margin:0 0 16px">We noticed a sign-in to your ${escapeHtml(rpName)} account from a device we haven't seen before.</p>
+    <table style="border-collapse:collapse;margin:0 0 16px">${rows}</table>
+    <p style="font-size:14px;line-height:1.5;margin:0">If this was you, no action is needed. If it wasn't, sign out everywhere and review your passkeys from your account settings.</p>`;
+  return {
+    subject: `New sign-in to your ${rpName} account`,
+    html: wrap(rpName, body),
+    text: `New sign-in to your ${rpName} account\n\nWhen: ${info.when}\nIP: ${info.ip || "unknown"}\nDevice: ${info.userAgent || "unknown"}\n\nIf this wasn't you, sign out everywhere and review your passkeys.\n`,
+  };
+}
+
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }

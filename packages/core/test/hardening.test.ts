@@ -143,3 +143,70 @@ describe("authentication error hygiene", () => {
     expect(() => makeAuth({ revealAllowlistDenial: true })).not.toThrow();
   });
 });
+
+// login that threads a user-agent through so device-based tests can vary it.
+async function loginUA(auth: ReturnType<typeof makeAuth>["auth"], email: CaptureEmail, addr: string, ua: string): Promise<string> {
+  await auth.handler(req("/api/auth/magic-link/start", { method: "POST", body: JSON.stringify({ email: addr }) }));
+  const link = /(https:\/\/\S+verify\S+)/.exec(email.last!.text)![1]!;
+  const u = new URL(link);
+  const v = await auth.handler(req(u.pathname + u.search, { headers: { "user-agent": ua } }));
+  let cookie = jar(v!);
+  const code = /(\d{6})/.exec(email.last!.text)![1]!;
+  const otp = await auth.handler(req("/api/auth/otp/verify", { method: "POST", cookie, headers: { "user-agent": ua }, body: JSON.stringify({ code }) }));
+  return jar(otp!, cookie);
+}
+
+describe("audit log", () => {
+  test("records a login and serves it via GET /audit", async () => {
+    const { auth, storage, email } = makeAuth();
+    const cookie = await login(auth, email, "owner@example.com");
+    const user = (await storage.getUserByEmail("owner@example.com"))!;
+
+    const res = await auth.handler(req("/api/auth/audit", { cookie }));
+    expect(res!.status).toBe(200);
+    const { events } = await res!.json();
+    const login0 = events.find((e: any) => e.type === "login");
+    expect(login0).toBeTruthy();
+    expect(login0.userId).toBe(user.id);
+    expect(login0.detail.method).toBe("email_otp");
+  });
+
+  test("passkey removal and logout-all are recorded", async () => {
+    const { auth, storage, email } = makeAuth();
+    const cookie = await login(auth, email, "owner@example.com");
+    const user = (await storage.getUserByEmail("owner@example.com"))!;
+    await storage.createCredential({ id: "cred-x", userId: user.id, publicKey: "pk", counter: 0, createdAt: Date.now() });
+
+    await auth.handler(req("/api/auth/passkey/delete", { method: "POST", cookie, body: JSON.stringify({ credentialId: "cred-x" }) }));
+    await auth.handler(req("/api/auth/logout-all", { method: "POST", cookie }));
+
+    const types = storage.authEvents.filter((e) => e.userId === user.id).map((e) => e.type);
+    expect(types).toContain("passkey_removed");
+    expect(types).toContain("logout_all");
+  });
+
+  test("a login from a new device flags it and (when enabled) emails an alert", async () => {
+    const { auth, storage, email } = makeAuth({ audit: { newDeviceAlerts: true } });
+    // First login establishes the baseline device — no alert expected.
+    await loginUA(auth, email, "owner@example.com", "DeviceA/1.0");
+    expect(email.sent.some((m) => /New sign-in/.test(m.subject))).toBe(false);
+
+    // Second login from a different user-agent → new_device event + alert email.
+    await loginUA(auth, email, "owner@example.com", "DeviceB/2.0");
+    const user = (await storage.getUserByEmail("owner@example.com"))!;
+    expect(storage.authEvents.some((e) => e.userId === user.id && e.type === "new_device")).toBe(true);
+    expect(email.sent.some((m) => /New sign-in/.test(m.subject) && m.to === "owner@example.com")).toBe(true);
+  });
+
+  test("GET /audit requires a session", async () => {
+    const { auth } = makeAuth();
+    const res = await auth.handler(req("/api/auth/audit"));
+    expect(res!.status).toBe(401);
+  });
+
+  test("audit can be disabled", async () => {
+    const { auth, storage, email } = makeAuth({ audit: { enabled: false } });
+    await login(auth, email, "owner@example.com");
+    expect(storage.authEvents.length).toBe(0);
+  });
+});
