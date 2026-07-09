@@ -48,6 +48,7 @@ interface ResolvedConfig extends Required<Omit<AuthConfig, "cookie" | "session" 
   otpDigits: number;
   otpMaxAttempts: number;
   rateMax: number;
+  rateIpMax: number;
   rateWindowMs: number;
   /** WebAuthn UV requirement, satisfies passkey.ts RpParams. */
   userVerification: "required" | "preferred" | "discouraged";
@@ -128,13 +129,19 @@ async function dispatch(route: string, request: Request, url: URL, cfg: Resolved
       return handleTotpVerify(request, cfg);
 
     case "POST /passkey/authenticate/start":
-      return handlePasskeyAuthStart(cfg);
+      return handlePasskeyAuthStart(request, cfg);
     case "POST /passkey/authenticate/finish":
       return handlePasskeyAuthFinish(request, cfg);
     case "POST /passkey/register/start":
       return handlePasskeyRegStart(request, cfg);
     case "POST /passkey/register/finish":
       return handlePasskeyRegFinish(request, cfg);
+    case "GET /passkey/list":
+      return handlePasskeyList(request, cfg);
+    case "POST /passkey/rename":
+      return handlePasskeyRename(request, cfg);
+    case "POST /passkey/delete":
+      return handlePasskeyDelete(request, cfg);
 
     case "POST /totp/enroll/start":
       return handleTotpEnrollStart(request, cfg);
@@ -153,6 +160,7 @@ async function handleMagicLinkStart(request: Request, cfg: ResolvedConfig): Prom
   const email = String(body.email ?? "").trim().toLowerCase();
   if (!isValidEmail(email)) throw new AuthError("bad_request", "Enter a valid email address.", 400);
 
+  await guardIp(cfg, request, "ml");
   await enforceRateLimit(cfg, `ml:${email}`);
 
   // Note: we return ok regardless of allowlist/existence to avoid leaking which
@@ -229,6 +237,7 @@ async function handleMagicLinkVerify(request: Request, url: URL, cfg: ResolvedCo
 // ---- second factor: email OTP ----------------------------------------------
 
 async function handleOtpVerify(request: Request, cfg: ResolvedConfig): Promise<Response> {
+  await guardIp(cfg, request, "otp");
   const body = await readJson(request);
   const code = String(body.code ?? "").replace(/\s+/g, "");
   const cookies = parseCookies(request.headers.get("cookie"));
@@ -256,6 +265,7 @@ async function handleOtpVerify(request: Request, cfg: ResolvedConfig): Promise<R
 // ---- second factor: TOTP ---------------------------------------------------
 
 async function handleTotpVerify(request: Request, cfg: ResolvedConfig): Promise<Response> {
+  await guardIp(cfg, request, "totp");
   const body = await readJson(request);
   const code = String(body.code ?? "");
   const session = await resolveSession(cfg.storage, parseCookies(request.headers.get("cookie"))[cfg.cookieName]);
@@ -273,7 +283,8 @@ async function handleTotpVerify(request: Request, cfg: ResolvedConfig): Promise<
 
 // ---- passkey authentication ------------------------------------------------
 
-async function handlePasskeyAuthStart(cfg: ResolvedConfig): Promise<Response> {
+async function handlePasskeyAuthStart(request: Request, cfg: ResolvedConfig): Promise<Response> {
+  await guardIp(cfg, request, "pk");
   const { options, challengeId } = await startPasskeyAuthentication(cfg.storage, cfg);
   return json({ options, challengeId });
 }
@@ -318,6 +329,45 @@ async function handlePasskeyRegFinish(request: Request, cfg: ResolvedConfig): Pr
     deviceName: body.deviceName ? String(body.deviceName) : undefined,
   });
   return json({ ok: true, credentialId: credential.id });
+}
+
+// ---- passkey management (requires an authenticated session) -----------------
+
+async function handlePasskeyList(request: Request, cfg: ResolvedConfig): Promise<Response> {
+  const auth = await requireSession(request, cfg);
+  const creds = await cfg.storage.getCredentialsByUserId(auth.user.id);
+  return json({
+    passkeys: creds.map((c) => ({
+      id: c.id,
+      deviceName: c.deviceName ?? null,
+      createdAt: c.createdAt,
+      lastUsedAt: c.lastUsedAt ?? null,
+    })),
+  });
+}
+
+async function handlePasskeyRename(request: Request, cfg: ResolvedConfig): Promise<Response> {
+  const auth = await requireSession(request, cfg);
+  const body = await readJson(request);
+  const cred = await ownedCredential(cfg, auth.user.id, String(body.credentialId ?? ""));
+  await cfg.storage.updateCredentialName(cred.id, body.name ? String(body.name).slice(0, 100) : null);
+  return json({ ok: true });
+}
+
+async function handlePasskeyDelete(request: Request, cfg: ResolvedConfig): Promise<Response> {
+  const auth = await requireSession(request, cfg);
+  const body = await readJson(request);
+  const cred = await ownedCredential(cfg, auth.user.id, String(body.credentialId ?? ""));
+  await cfg.storage.deleteCredential(cred.id);
+  return json({ ok: true });
+}
+
+// Resolve a credential id and assert it belongs to the caller (no cross-user
+// deletes/renames).
+async function ownedCredential(cfg: ResolvedConfig, userId: string, credentialId: string) {
+  const cred = credentialId ? await cfg.storage.getCredentialById(credentialId) : null;
+  if (!cred || cred.userId !== userId) throw new AuthError("not_found", "Passkey not found.", 404);
+  return cred;
 }
 
 // ---- TOTP enrollment (requires an authenticated session) -------------------
@@ -391,6 +441,7 @@ async function handleRecoveryRedeem(request: Request, cfg: ResolvedConfig): Prom
   const code = String(body.code ?? "");
   if (!isValidEmail(email) || !code) throw new AuthError("bad_request", "Email and recovery code are required.", 400);
 
+  await guardIp(cfg, request, "rc");
   await enforceRateLimit(cfg, `rc:${email}`);
 
   // Generic failure to avoid revealing which emails exist or have codes.
@@ -448,6 +499,18 @@ async function enforceRateLimit(cfg: ResolvedConfig, key: string): Promise<void>
   const { count } = await cfg.storage.rateLimitHit(key, cfg.rateWindowMs);
   if (count > cfg.rateMax) {
     throw new AuthError("rate_limited", "Too many attempts. Try again later.", 429);
+  }
+}
+
+// Throttle a sensitive endpoint per client IP, to blunt brute force from one
+// source (complements the per-identifier limit and per-code attempt caps).
+// No-ops when the IP is unknown.
+async function guardIp(cfg: ResolvedConfig, request: Request, bucket: string): Promise<void> {
+  const ip = clientIp(request);
+  if (!ip) return;
+  const { count } = await cfg.storage.rateLimitHit(`ip:${bucket}:${ip}`, cfg.rateWindowMs);
+  if (count > cfg.rateIpMax) {
+    throw new AuthError("rate_limited", "Too many attempts from this network. Try again later.", 429);
   }
 }
 
@@ -530,6 +593,7 @@ function resolveConfig(c: AuthConfig): ResolvedConfig {
     otpDigits: c.otp?.digits ?? 6,
     otpMaxAttempts: c.otp?.maxAttempts ?? 5,
     rateMax: c.rateLimit?.max ?? 5,
+    rateIpMax: c.rateLimit?.ipMax ?? 30,
     rateWindowMs: c.rateLimit?.windowMs ?? 15 * 60 * 1000,
     userVerification: c.passkey?.userVerification ?? "required",
     recoveryCount: c.recovery?.count ?? 10,

@@ -129,6 +129,9 @@ export function createSqlStorage(driver: SqlDriver): SqlStorage {
     async updateCredentialCounter(id, counter, lastUsedAt) {
       await driver.run(`UPDATE pa_credentials SET counter = ?, last_used_at = ? WHERE id = ?`, [counter, lastUsedAt, id]);
     },
+    async updateCredentialName(id, deviceName) {
+      await driver.run(`UPDATE pa_credentials SET device_name = ? WHERE id = ?`, [deviceName, id]);
+    },
     async deleteCredential(id) {
       await driver.run(`DELETE FROM pa_credentials WHERE id = ?`, [id]);
     },

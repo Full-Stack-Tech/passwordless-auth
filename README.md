@@ -130,24 +130,24 @@ const who = await auth.getSession(request); // { session, user } | null
 Auth software should publish its sharp edges, not hide them.
 
 **Fixed in `v0.2`:** account **recovery codes** (`/recovery/generate` · `/redeem`),
-passkeys now **require user verification** by default, the gateway **validates the
-`rd` return-URL** (open-redirect closed), and **"sign out everywhere"**
-(`/logout-all`).
+passkeys **require user verification** by default, gateway **validates the `rd`
+return-URL** (open-redirect closed), **"sign out everywhere"** (`/logout-all`),
+**passkey management** (list/rename/delete + `<PasskeyManager>` with a backup-passkey
+nudge), and **per-IP rate limiting** across the brute-force surface.
 
 **Still true (weigh before trusting with vulnerable users):**
 - **The default magic-link + email-OTP is one channel, two steps — not true
   two-factor.** Both land in the same inbox. It stops password reuse; it is not
   independent-factor security. For a real second factor use a **passkey** or TOTP.
   Login availability also depends on **email deliverability**.
-- **Rate limiting is thin** — magic-link/recovery only, per-identifier, non-atomic;
-  no IP throttle or brute-force lockout ([#6](https://github.com/Full-Stack-Tech/passwordless-auth/issues/6)).
 - **TOTP secrets are stored unencrypted** at rest; recovery codes are hashed
   ([#8](https://github.com/Full-Stack-Tech/passwordless-auth/issues/8)).
-- No passkey management UI (list/delete) yet ([#2](https://github.com/Full-Stack-Tech/passwordless-auth/issues/2)),
-  no audit log ([#9](https://github.com/Full-Stack-Tech/passwordless-auth/issues/9)),
+- No audit log ([#9](https://github.com/Full-Stack-Tech/passwordless-auth/issues/9)),
   no expired-row cleanup ([#7](https://github.com/Full-Stack-Tech/passwordless-auth/issues/7)).
+- Per-IP limiting has **no progressive account lockout** yet, and the counter is
+  non-atomic under heavy concurrency.
 - CSRF defense is `SameSite=Lax` cookies only.
-- **`v0.2.0`, not yet independently audited** ([#10](https://github.com/Full-Stack-Tech/passwordless-auth/issues/10)).
+- **`v0.2.1`, not yet independently audited** ([#10](https://github.com/Full-Stack-Tech/passwordless-auth/issues/10)).
   Clean-room and test-verified, but young.
 
 Tracked in the [**v0.2 hardening milestone**](https://github.com/Full-Stack-Tech/passwordless-auth/milestones).

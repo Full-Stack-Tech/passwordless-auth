@@ -54,6 +54,7 @@ const who = await auth.getSession(req);  // { session, user } | null
 | `POST /api/auth/otp/verify` | Submit the emailed 2FA code |
 | `POST /api/auth/passkey/authenticate/{start,finish}` | Usernameless passkey login |
 | `POST /api/auth/passkey/register/{start,finish}` | Add a passkey (authed) |
+| `GET /api/auth/passkey/list` · `POST /passkey/{rename,delete}` | Manage passkeys (authed) |
 | `POST /api/auth/totp/{enroll/start,enroll/verify,verify}` | Authenticator-app 2FA |
 | `POST /api/auth/recovery/{generate,redeem}` · `GET /recovery/status` | Account recovery codes |
 | `GET  /api/auth/session` · `POST /api/auth/logout` · `POST /api/auth/logout-all` | Session state / revoke one / revoke all |

@@ -20,6 +20,13 @@ export interface PublicUser {
   hasPasskey?: boolean;
 }
 
+export interface PasskeyInfo {
+  id: string;
+  deviceName: string | null;
+  createdAt: number;
+  lastUsedAt: number | null;
+}
+
 export type SessionState =
   | { authenticated: true; user: PublicUser }
   | { authenticated: false; mfaPending?: boolean; method?: "otp" | "totp" | "off" };
@@ -33,7 +40,16 @@ export interface PasswordlessClient {
   loginWithPasskey(): Promise<PublicUser>;
   /** Register a passkey on the currently-authenticated account. */
   registerPasskey(deviceName?: string): Promise<{ credentialId: string }>;
+  /** List the authenticated user's passkeys. */
+  listPasskeys(): Promise<PasskeyInfo[]>;
+  renamePasskey(credentialId: string, name: string | null): Promise<void>;
+  deletePasskey(credentialId: string): Promise<void>;
   logout(): Promise<void>;
+  /** Revoke every session for the user (sign out everywhere). */
+  logoutAll(): Promise<void>;
+  /** Generate fresh single-use account recovery codes (shown once). */
+  generateRecoveryCodes(): Promise<string[]>;
+  redeemRecoveryCode(email: string, code: string): Promise<{ remaining: number }>;
   /** True if this browser can do WebAuthn at all. */
   isPasskeySupported(): boolean;
 }
@@ -88,8 +104,26 @@ export function createClient(opts: { basePath?: string } = {}): PasswordlessClie
         body: JSON.stringify({ challengeId, response, deviceName }),
       });
     },
+    async listPasskeys() {
+      return (await call<{ passkeys: PasskeyInfo[] }>("/passkey/list")).passkeys;
+    },
+    async renamePasskey(credentialId, name) {
+      await call("/passkey/rename", { method: "POST", body: JSON.stringify({ credentialId, name }) });
+    },
+    async deletePasskey(credentialId) {
+      await call("/passkey/delete", { method: "POST", body: JSON.stringify({ credentialId }) });
+    },
     logout() {
       return call<void>("/logout", { method: "POST" });
+    },
+    async logoutAll() {
+      await call("/logout-all", { method: "POST" });
+    },
+    async generateRecoveryCodes() {
+      return (await call<{ codes: string[] }>("/recovery/generate", { method: "POST", body: "{}" })).codes;
+    },
+    async redeemRecoveryCode(email, code) {
+      return call<{ remaining: number }>("/recovery/redeem", { method: "POST", body: JSON.stringify({ email, code }) });
     },
     isPasskeySupported() {
       return typeof window !== "undefined" && !!window.PublicKeyCredential;

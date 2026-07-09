@@ -56,6 +56,10 @@ export class MemoryStorage implements StorageAdapter {
     const c = this.credentials.get(id);
     if (c) this.credentials.set(id, { ...c, counter, lastUsedAt });
   }
+  async updateCredentialName(id: string, deviceName: string | null) {
+    const c = this.credentials.get(id);
+    if (c) this.credentials.set(id, { ...c, deviceName });
+  }
   async deleteCredential(id: string) {
     this.credentials.delete(id);
   }

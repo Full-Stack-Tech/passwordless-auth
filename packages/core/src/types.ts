@@ -95,6 +95,7 @@ export interface StorageAdapter {
   getCredentialById(id: string): Promise<Credential | null>;
   getCredentialsByUserId(userId: string): Promise<Credential[]>;
   updateCredentialCounter(id: string, counter: number, lastUsedAt: number): Promise<void>;
+  updateCredentialName(id: string, deviceName: string | null): Promise<void>;
   deleteCredential(id: string): Promise<void>;
 
   // sessions
@@ -202,6 +203,10 @@ export interface AuthConfig {
   rateLimit?: {
     /** Max auth attempts per identifier per window. Default 5. */
     max?: number;
+    /** Max attempts per client IP per sensitive endpoint per window, to blunt
+     *  brute force from one source. Higher than `max` to tolerate shared NAT.
+     *  Default 30. */
+    ipMax?: number;
     /** Window in ms. Default 15 min. */
     windowMs?: number;
   };
