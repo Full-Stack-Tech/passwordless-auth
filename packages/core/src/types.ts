@@ -232,6 +232,13 @@ export interface AuthConfig {
    *  authenticate (mirrors Archeon's private-UAT gate). Empty/undefined = open. */
   allowedEmails?: string[];
 
+  /** When an allow-list-blocked account presents an otherwise-valid credential
+   *  (e.g. a real passkey), reveal that it was *permitted*-denied rather than a
+   *  generic failure. `true` gives friendlier "ask an admin" UX at the cost of a
+   *  small account-enumeration signal; `false` (default) keeps denials
+   *  indistinguishable from any other failed sign-in. See SECURITY.md. */
+  revealAllowlistDenial?: boolean;
+
   /** Called after a brand-new user is created (first successful auth). */
   onSignUp?: (user: User) => void | Promise<void>;
 }
