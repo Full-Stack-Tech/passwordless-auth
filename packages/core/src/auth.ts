@@ -35,6 +35,7 @@ import { noteLogin, recordEvent, type AuditContext, type AuditSettings, type Req
 // in their own code. Nothing about the underlying engine leaks out.
 
 const OTP_COOKIE = "pl_otp";
+const LAST_METHOD_COOKIE = "pl_last_method";
 
 interface ResolvedConfig extends Required<Omit<AuthConfig, "cookie" | "session" | "magicLink" | "otp" | "rateLimit" | "passkey" | "recovery" | "allowedEmails" | "audit" | "onSignUp">> {
   basePath: string;
@@ -228,7 +229,10 @@ async function handleMagicLinkVerify(request: Request, url: URL, cfg: ResolvedCo
     return new Response(null, { status: 302, headers });
   }
 
-  if (!needsSecond) await noteLogin(auditCtx(cfg), user, reqCtx(request), "magic_link");
+  if (!needsSecond) {
+    await noteLogin(auditCtx(cfg), user, reqCtx(request), "magic_link");
+    appendLastMethodCookie(headers, cfg, "email");
+  }
   headers.set("Location", needsSecond ? `${appOrigin}/?auth=totp` : `${appOrigin}/?auth=ok`);
   return new Response(null, { status: 302, headers });
 }
@@ -299,6 +303,7 @@ async function handleOtpVerify(request: Request, cfg: ResolvedConfig): Promise<R
   if (user) await noteLogin(auditCtx(cfg), user, reqCtx(request), "email_otp");
   const headers = new Headers();
   headers.append("Set-Cookie", serializeCookie(OTP_COOKIE, "", cookieOpts(cfg, 0)));
+  appendLastMethodCookie(headers, cfg, "email");
   return json({ ok: true }, 200, headers);
 }
 
@@ -325,7 +330,9 @@ async function handleTotpVerify(request: Request, cfg: ResolvedConfig): Promise<
 
   await markMfaSatisfied(cfg.storage, session.id);
   await noteLogin(auditCtx(cfg), user, reqCtx(request), "totp");
-  return json({ ok: true });
+  const headers = new Headers();
+  appendLastMethodCookie(headers, cfg, "email");
+  return json({ ok: true }, 200, headers);
 }
 
 // ---- passkey authentication ------------------------------------------------
@@ -362,6 +369,7 @@ async function handlePasskeyAuthFinish(request: Request, cfg: ResolvedConfig): P
   });
   const headers = new Headers();
   appendSessionCookie(headers, cfg, token);
+  appendLastMethodCookie(headers, cfg, "passkey");
   await noteLogin(auditCtx(cfg), user, reqCtx(request), "passkey");
   return json({ ok: true, user: publicUser(user) }, 200, headers);
 }
@@ -542,6 +550,7 @@ async function handleRecoveryRedeem(request: Request, cfg: ResolvedConfig): Prom
   });
   const headers = new Headers();
   appendSessionCookie(headers, cfg, token);
+  appendLastMethodCookie(headers, cfg, "email");
   const remaining = await recoveryCodesRemaining(cfg.storage, user.id);
   await recordEvent(auditCtx(cfg), { userId: user.id, type: "recovery_redeemed", detail: { remaining }, ...reqCtx(request) });
   await noteLogin(auditCtx(cfg), user, reqCtx(request), "recovery");
@@ -598,6 +607,17 @@ async function guardIp(cfg: ResolvedConfig, request: Request, bucket: string): P
 
 function appendSessionCookie(headers: Headers, cfg: ResolvedConfig, token: string): void {
   headers.append("Set-Cookie", serializeCookie(cfg.cookieName, token, cookieOpts(cfg, Math.ceil(cfg.sessionTtlMs / 1000))));
+}
+
+// A JS-readable hint (not HttpOnly) recording which method the user last signed
+// in with, so the login UI can lead returning users appropriately. Non-sensitive
+// and long-lived; deliberately NOT cleared on logout (it's a device-level hint).
+function appendLastMethodCookie(headers: Headers, cfg: ResolvedConfig, method: "passkey" | "email" | "google" | "github"): void {
+  if (!cfg.rememberLoginMethod) return;
+  headers.append(
+    "Set-Cookie",
+    serializeCookie(LAST_METHOD_COOKIE, method, { ...cookieOpts(cfg, 180 * 24 * 60 * 60), httpOnly: false }),
+  );
 }
 
 function cookieOpts(cfg: ResolvedConfig, maxAge: number) {
@@ -689,6 +709,7 @@ function resolveConfig(c: AuthConfig): ResolvedConfig {
     recoveryCount: c.recovery?.count ?? 10,
     allowedEmails: c.allowedEmails,
     revealAllowlistDenial: c.revealAllowlistDenial ?? false,
+    rememberLoginMethod: c.rememberLoginMethod ?? true,
     audit: {
       enabled: c.audit?.enabled ?? true,
       onEvent: c.audit?.onEvent,

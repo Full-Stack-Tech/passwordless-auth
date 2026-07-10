@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {
+  browserSupportsWebAuthnAutofill,
   startAuthentication,
   startRegistration,
   type PublicKeyCredentialCreationOptionsJSON,
@@ -66,6 +67,9 @@ export type SessionState =
   | { authenticated: true; user: PublicUser }
   | { authenticated: false; mfaPending?: boolean; method?: "otp" | "totp" | "off" };
 
+/** Sign-in method recorded in the `pl_last_method` hint cookie. */
+export type LastMethod = "passkey" | "email" | "google" | "github";
+
 export interface PasswordlessClient {
   getSession(): Promise<SessionState>;
   sendMagicLink(email: string): Promise<{ ok: boolean }>;
@@ -73,8 +77,20 @@ export interface PasswordlessClient {
   /** Re-send the email OTP for the current pending sign-in. Rate-limited server-side. */
   resendOtp(): Promise<{ ok: boolean }>;
   verifyTotp(code: string): Promise<{ ok: boolean }>;
-  /** Full passkey login (usernameless/discoverable). Resolves to the user. */
+  /** Full passkey login (usernameless/discoverable). Resolves to the user.
+   *  Throws a WebAuthn error if the user cancels/closes the prompt — use
+   *  `isPasskeyCancellation(err)` to tell that apart from a real failure. */
   loginWithPasskey(): Promise<PublicUser>;
+  /** Arm WebAuthn conditional UI (passkey autofill). Passkeys appear in the
+   *  browser's autofill only if this device actually has one — no modal, no QR,
+   *  nothing for ineligible users. Resolves to the user when one is picked;
+   *  resolves to `null` if the browser can't do autofill. */
+  startConditionalPasskey(): Promise<PublicUser | null>;
+  /** Whether this browser supports passkey autofill (conditional mediation). */
+  supportsPasskeyAutofill(): Promise<boolean>;
+  /** The method the user last signed in with on this browser, from the server's
+   *  `pl_last_method` hint cookie — or null. A UI hint only. */
+  getLastMethod(): LastMethod | null;
   /** Register a passkey on the currently-authenticated account. */
   registerPasskey(deviceName?: string): Promise<{ credentialId: string }>;
   /** List the authenticated user's passkeys. */
@@ -114,6 +130,22 @@ export function createClient(opts: { basePath?: string } = {}): PasswordlessClie
     return data;
   }
 
+  // Shared start→ceremony→finish. `useAutofill` arms conditional UI; the WebAuthn
+  // call then resolves only when the user selects a passkey (from a modal, or
+  // from browser autofill when conditional).
+  async function passkeyAuthenticate(useAutofill: boolean): Promise<PublicUser> {
+    const { options, challengeId } = await call<{
+      options: PublicKeyCredentialRequestOptionsJSON;
+      challengeId: string;
+    }>("/passkey/authenticate/start", { method: "POST", body: "{}" });
+    const response = await startAuthentication({ optionsJSON: options, useBrowserAutofill: useAutofill });
+    const result = await call<{ ok: boolean; user: PublicUser }>("/passkey/authenticate/finish", {
+      method: "POST",
+      body: JSON.stringify({ challengeId, response }),
+    });
+    return result.user;
+  }
+
   return {
     getSession() {
       return call<SessionState>("/session");
@@ -131,16 +163,18 @@ export function createClient(opts: { basePath?: string } = {}): PasswordlessClie
       return call("/totp/verify", { method: "POST", body: JSON.stringify({ code }) });
     },
     async loginWithPasskey() {
-      const { options, challengeId } = await call<{
-        options: PublicKeyCredentialRequestOptionsJSON;
-        challengeId: string;
-      }>("/passkey/authenticate/start", { method: "POST", body: "{}" });
-      const response = await startAuthentication({ optionsJSON: options });
-      const result = await call<{ ok: boolean; user: PublicUser }>("/passkey/authenticate/finish", {
-        method: "POST",
-        body: JSON.stringify({ challengeId, response }),
-      });
-      return result.user;
+      return passkeyAuthenticate(false);
+    },
+    async startConditionalPasskey() {
+      if (typeof window === "undefined" || !(await browserSupportsWebAuthnAutofill())) return null;
+      return passkeyAuthenticate(true);
+    },
+    async supportsPasskeyAutofill() {
+      return typeof window !== "undefined" && (await browserSupportsWebAuthnAutofill());
+    },
+    getLastMethod() {
+      const v = readCookie("pl_last_method");
+      return v === "passkey" || v === "email" || v === "google" || v === "github" ? v : null;
     },
     async registerPasskey(deviceName) {
       const { options, challengeId } = await call<{
@@ -202,4 +236,26 @@ export class ClientError extends Error {
     super(message);
     this.name = "ClientError";
   }
+}
+
+function readCookie(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const escaped = name.replace(/([.*+?^${}()|[\]\\])/g, "\\$1");
+  const m = document.cookie.match(new RegExp("(?:^|; )" + escaped + "=([^;]*)"));
+  return m?.[1] ? decodeURIComponent(m[1]) : null;
+}
+
+/** True if a passkey error is the user cancelling/closing/timing-out the prompt
+ *  (WebAuthn reports these identically for privacy) rather than a real failure.
+ *  Use it to show gentle guidance instead of the raw "operation not allowed". */
+export function isPasskeyCancellation(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const e = err as { name?: string; code?: string; cause?: { name?: string } };
+  return (
+    e.name === "NotAllowedError" ||
+    e.name === "AbortError" ||
+    e.cause?.name === "NotAllowedError" ||
+    e.cause?.name === "AbortError" ||
+    e.code === "ERROR_CEREMONY_ABORTED"
+  );
 }

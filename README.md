@@ -57,7 +57,12 @@ is explicit about which factor actually protects you:
 
 **How passwordless-auth lives this, not just documents it:**
 
-- The login UI is **passkey-first** — the passkey button leads; email is the fallback.
+- The login UI is **eligibility-aware**: passkeys surface in the email field's
+  **autofill** (WebAuthn conditional UI) only for devices that actually have one,
+  and a returning user is led with the method they last used (a JS-readable
+  `pl_last_method` hint cookie). Brand-new visitors aren't funneled into the
+  passkey modal, and cancelling/closing it shows gentle guidance — never the raw
+  "operation not allowed" error.
 - After someone bootstraps via a magic link, `<PasskeyNudge>` (or the
   `hasPasskey` flag on `/session`) prompts them, once, to **graduate onto a
   passkey** — the single biggest protection for less-technical users.

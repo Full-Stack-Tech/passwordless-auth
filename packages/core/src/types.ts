@@ -283,6 +283,14 @@ export interface AuthConfig {
    *  authenticate (mirrors Archeon's private-UAT gate). Empty/undefined = open. */
   allowedEmails?: string[];
 
+  /** Set a JS-readable `pl_last_method` cookie on each successful login recording
+   *  which method was used (`passkey` / `email` / `google` / `github`). The React
+   *  login card uses it to lead returning users with the right method instead of
+   *  funneling brand-new visitors into the passkey modal. It's a non-sensitive UI
+   *  hint (not HttpOnly, survives logout), and reveals only that *some* account
+   *  signed in on this browser. Default `true`; set `false` to omit it. */
+  rememberLoginMethod?: boolean;
+
   /** When an allow-list-blocked account presents an otherwise-valid credential
    *  (e.g. a real passkey), reveal that it was *permitted*-denied rather than a
    *  generic failure. `true` gives friendlier "ask an admin" UX at the cost of a

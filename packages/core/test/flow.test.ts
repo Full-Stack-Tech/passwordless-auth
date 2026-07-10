@@ -136,6 +136,34 @@ describe("magic link + email OTP 2FA", () => {
     expect(bad!.status).toBe(400);
   });
 
+  test("full login sets a JS-readable pl_last_method=email hint", async () => {
+    const { auth, email } = makeAuth();
+    const c = jar();
+    await auth.handler(req("/api/auth/magic-link/start", { method: "POST", body: JSON.stringify({ email: "allowed@example.com" }) }));
+    const u = new URL(/(https:\/\/[^\s"]+verify[^\s"]*)/.exec(email.last!.text)![1]!);
+    const verify = await auth.handler(req(u.pathname + u.search));
+    c.absorb(verify!);
+    const code = /(\d{6})/.exec(email.last!.text)![1]!;
+    const otp = await auth.handler(req("/api/auth/otp/verify", { method: "POST", cookie: c.header(), body: JSON.stringify({ code }) }));
+
+    const hint = otp!.headers.getSetCookie().find((s) => s.startsWith("pl_last_method="));
+    expect(hint).toContain("pl_last_method=email");
+    // It's a UI hint the client script must read — so NOT HttpOnly.
+    expect(hint!.toLowerCase()).not.toContain("httponly");
+  });
+
+  test("rememberLoginMethod:false omits the hint cookie", async () => {
+    const { auth, email } = makeAuth({ rememberLoginMethod: false });
+    const c = jar();
+    await auth.handler(req("/api/auth/magic-link/start", { method: "POST", body: JSON.stringify({ email: "allowed@example.com" }) }));
+    const u = new URL(/(https:\/\/[^\s"]+verify[^\s"]*)/.exec(email.last!.text)![1]!);
+    const verify = await auth.handler(req(u.pathname + u.search));
+    c.absorb(verify!);
+    const code = /(\d{6})/.exec(email.last!.text)![1]!;
+    const otp = await auth.handler(req("/api/auth/otp/verify", { method: "POST", cookie: c.header(), body: JSON.stringify({ code }) }));
+    expect(otp!.headers.getSetCookie().some((s) => s.startsWith("pl_last_method="))).toBe(false);
+  });
+
   test("wrong OTP is rejected and does not satisfy MFA", async () => {
     const { auth, email } = makeAuth();
     const c = jar();

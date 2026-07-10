@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import type { PasswordlessClient } from "./client.js";
+import { isPasskeyCancellation, type LastMethod, type PasswordlessClient } from "./client.js";
 import { OtpInput } from "./OtpInput.js";
 
 export interface PasswordlessLoginProps {
@@ -21,6 +21,16 @@ export interface PasswordlessLoginProps {
   onAuthenticated?: () => void;
   /** Denied hint (e.g. from ?auth=denied). */
   denied?: boolean;
+  /** Explicit passkey button behavior. "auto" (default) shows it prominently only
+   *  when the user's last sign-in here was a passkey, and as a small secondary
+   *  link otherwise — so brand-new visitors aren't funneled into the passkey
+   *  modal (which shows a QR and errors if they have no passkey). "always" always
+   *  shows the prominent button; "hidden" relies on autofill only. */
+  passkeyButton?: "auto" | "always" | "hidden";
+  /** Arm WebAuthn conditional UI so passkeys surface in the email field's
+   *  autofill for eligible devices — no modal, nothing for ineligible ones.
+   *  Default true. */
+  enablePasskeyAutofill?: boolean;
 }
 
 type View = "email" | "sent" | "otp";
@@ -34,11 +44,18 @@ export function PasswordlessLogin(props: PasswordlessLoginProps) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
+  const [lastMethod, setLastMethod] = useState<LastMethod | null>(null);
 
   useEffect(() => {
     if (props.startOnOtp) setView("otp");
   }, [props.startOnOtp]);
+
+  // Read the "last method" hint once on mount (client-only cookie).
+  useEffect(() => {
+    setLastMethod(props.client.getLastMethod());
+  }, [props.client]);
 
   // Count down the resend cooldown once per second while it's active.
   useEffect(() => {
@@ -49,9 +66,30 @@ export function PasswordlessLogin(props: PasswordlessLoginProps) {
 
   const passkeySupported = props.client.isPasskeySupported();
 
+  // Arm conditional UI (passkey autofill) on the email screen. It resolves only
+  // if the browser actually has a passkey for this site — eligible users get a
+  // one-tap sign-in from the email field, ineligible users see nothing.
+  useEffect(() => {
+    if (props.enablePasskeyAutofill === false || !passkeySupported || props.startOnOtp) return;
+    let active = true;
+    props.client
+      .startConditionalPasskey()
+      .then((user) => {
+        if (active && user) props.onAuthenticated?.();
+      })
+      .catch(() => {
+        /* autofill aborted (e.g. user chose another method) — stay silent */
+      });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function run(fn: () => Promise<void>) {
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
       await fn();
     } catch (e) {
@@ -61,11 +99,24 @@ export function PasswordlessLogin(props: PasswordlessLoginProps) {
     }
   }
 
-  const onPasskey = () =>
-    run(async () => {
+  const onPasskey = async () => {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
       await props.client.loginWithPasskey();
       props.onAuthenticated?.();
-    });
+    } catch (e) {
+      // A cancel/close/timeout is not an error — guide, don't alarm.
+      if (isPasskeyCancellation(e)) {
+        setNotice("Passkeys work only if you've already set one up on this device. If you haven't, sign in with your email below — you can add a passkey afterward.");
+      } else {
+        setError(e instanceof Error ? e.message : "Passkey sign-in failed.");
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const onSendLink = (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,6 +145,14 @@ export function PasswordlessLogin(props: PasswordlessLoginProps) {
       setResendIn(30); // start the cooldown
     });
 
+  // Lead with the passkey button only when it's the returning user's method (or
+  // forced). Otherwise it's a small secondary link, so a brand-new visitor is
+  // email-first and never funneled into the QR modal.
+  const passkeyMode = props.passkeyButton ?? "auto";
+  const showPrimaryPasskey =
+    passkeySupported && (passkeyMode === "always" || (passkeyMode === "auto" && lastMethod === "passkey"));
+  const showSecondaryPasskey = passkeySupported && passkeyMode === "auto" && lastMethod !== "passkey";
+
   return (
     <div style={S.center}>
       <div style={S.card}>
@@ -104,13 +163,15 @@ export function PasswordlessLogin(props: PasswordlessLoginProps) {
           <div style={S.notice}>This account isn’t permitted here. Ask an admin for access.</div>
         )}
         {error && <div style={S.error}>{error}</div>}
+        {notice && <div style={S.info}>{notice}</div>}
 
         {view === "email" && (
           <>
-            {passkeySupported && (
+            {showPrimaryPasskey && (
               <>
                 <button style={{ ...S.button, background: accent, color: "#fff" }} onClick={onPasskey} disabled={busy}>
                   <KeyIcon /> Sign in with a passkey
+                  {lastMethod === "passkey" && <span style={S.badge}>last used</span>}
                 </button>
                 <div style={S.or}>or</div>
               </>
@@ -130,6 +191,11 @@ export function PasswordlessLogin(props: PasswordlessLoginProps) {
                 {busy ? "Sending…" : "Email me a sign-in link"}
               </button>
             </form>
+            {showSecondaryPasskey && (
+              <button type="button" style={S.linkButton} onClick={onPasskey} disabled={busy}>
+                Already have a passkey? Sign in with it
+              </button>
+            )}
           </>
         )}
 
@@ -202,5 +268,7 @@ const S: Record<string, CSSProperties> = {
   msg: { color: "#334155", fontSize: 15, margin: "8px 0 4px", lineHeight: 1.5 },
   notice: { background: "#fef2f2", border: "1px solid #fecaca", color: "#b91c1c", borderRadius: 10, padding: ".7rem .9rem", fontSize: 13, margin: "0 0 14px", textAlign: "left" },
   error: { background: "#fff7ed", border: "1px solid #fed7aa", color: "#c2410c", borderRadius: 10, padding: ".7rem .9rem", fontSize: 13, margin: "0 0 14px", textAlign: "left" },
+  info: { background: "#f0f9ff", border: "1px solid #bae6fd", color: "#0369a1", borderRadius: 10, padding: ".7rem .9rem", fontSize: 13, margin: "0 0 14px", textAlign: "left", lineHeight: 1.5 },
+  badge: { marginLeft: 8, fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: ".04em", opacity: 0.7 },
   fine: { marginTop: 18, color: "#94a3b8", fontSize: 12 },
 };
