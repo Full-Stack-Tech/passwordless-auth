@@ -1,6 +1,6 @@
 {
   "name": "@fullstacktechnyc/passwordless-core",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Runtime-agnostic passwordless auth core: passkeys, magic links, email OTP 2FA, sessions. No platform owner.",
   "license": "AGPL-3.0-or-later",
   "type": "module",

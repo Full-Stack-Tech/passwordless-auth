@@ -1,6 +1,6 @@
 {
   "name": "@fullstacktechnyc/passwordless-cli",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Scaffold passwordless auth into a project: generate wiring, a signing secret, and the SQL schema.",
   "license": "AGPL-3.0-or-later",
   "type": "module",
