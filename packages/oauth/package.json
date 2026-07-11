@@ -1,6 +1,6 @@
 {
   "name": "@fullstacktechnyc/passwordless-oauth",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "Optional, off-by-default OAuth login plugin for @fullstacktechnyc/passwordless-core — Google (OIDC) + GitHub. Dependency-free (fetch + WebCrypto).",
   "license": "AGPL-3.0-or-later",
   "type": "module",
