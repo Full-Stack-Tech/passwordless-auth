@@ -11,6 +11,8 @@ export { OtpInput } from "./OtpInput.js";
 export type { OtpInputProps } from "./OtpInput.js";
 export { TwoFactorSetup } from "./TwoFactorSetup.js";
 export type { TwoFactorSetupProps } from "./TwoFactorSetup.js";
+export { OAuthButtons } from "./OAuthButtons.js";
+export type { OAuthButtonsProps } from "./OAuthButtons.js";
 export { useAuth } from "./useAuth.js";
 export type { AuthStatus, UseAuth } from "./useAuth.js";
 export { createClient, ClientError, isPasskeyCancellation } from "./client.js";
