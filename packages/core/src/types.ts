@@ -80,7 +80,8 @@ export type AuthEventType =
   | "passkey_renamed"
   | "totp_enabled"
   | "recovery_generated"
-  | "recovery_redeemed";
+  | "recovery_redeemed"
+  | "oauth_linked";
 
 /** An append-only audit-log entry. `detail` is small structured context
  *  (e.g. `{ method: "passkey" }`); never store secrets or codes here. */
@@ -164,6 +165,30 @@ export interface StorageAdapter {
   listAuthEvents?(userId: string, opts?: { limit?: number; before?: number }): Promise<AuthEvent[]>;
   /** Prune audit events older than `before` (unix ms), for retention policies. */
   deleteAuthEventsBefore?(before: number): Promise<void>;
+
+  // ---- OAuth identity links (OPTIONAL) ----
+  // Maps an external provider identity to a local user so linking survives an
+  // email change. Optional so adapters without OAuth support still compile; the
+  // OAuth plugin no-ops the link when they're absent (see @fullstacktechnyc/passwordless-oauth).
+
+  /** Attach a provider identity to a user (idempotent on provider+id). */
+  linkOAuthAccount?(account: OAuthAccount): Promise<void>;
+  /** Resolve a provider identity to its link, or null. */
+  getOAuthAccount?(provider: string, providerAccountId: string): Promise<OAuthAccount | null>;
+  /** All provider identities linked to a user. */
+  getOAuthAccountsByUser?(userId: string): Promise<OAuthAccount[]>;
+  /** Remove a provider identity link. */
+  unlinkOAuthAccount?(provider: string, providerAccountId: string): Promise<void>;
+}
+
+/** A link between an external OAuth provider identity and a local user. */
+export interface OAuthAccount {
+  /** Provider slug, e.g. "google" | "github". */
+  provider: string;
+  /** The provider's stable account id (Google `sub`, GitHub numeric id). */
+  providerAccountId: string;
+  userId: string;
+  createdAt: number;
 }
 
 // ---- Email adapter ---------------------------------------------------------
@@ -300,6 +325,75 @@ export interface AuthConfig {
 
   /** Called after a brand-new user is created (first successful auth). */
   onSignUp?: (user: User) => void | Promise<void>;
+
+  /** Optional plugins that contribute extra routes under the auth base path
+   *  (e.g. the OAuth plugin's `/oauth/*`). Core stays provider-agnostic; a plugin
+   *  finishes a login through `PluginContext.completeLogin`. */
+  plugins?: AuthPlugin[];
+}
+
+// ---- Plugin API ------------------------------------------------------------
+// A tiny seam so external packages (e.g. @fullstacktechnyc/passwordless-oauth)
+// can add routes and complete logins WITHOUT core knowing anything about them.
+
+/** A single route a plugin registers, relative to the auth base path. `path`
+ *  may contain `:param` segments (e.g. `/oauth/:provider/callback`). */
+export interface PluginRoute {
+  method: "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
+  path: string;
+  handler: (ctx: PluginRouteContext) => Promise<Response>;
+}
+
+export interface AuthPlugin {
+  /** Stable identifier, used only for diagnostics. */
+  name: string;
+  routes: PluginRoute[];
+}
+
+export interface PluginRouteContext {
+  request: Request;
+  url: URL;
+  /** Captured `:param` values from the route path. */
+  params: Record<string, string>;
+  /** Shared helpers + login completion. */
+  plugin: PluginContext;
+}
+
+/** The primitives a plugin needs. Everything account-touching goes through
+ *  `completeLogin` so the allow-list, session, cookies, and audit log stay in
+ *  core's hands. */
+export interface PluginContext {
+  storage: StorageAdapter;
+  /** Auth base path, e.g. "/api/auth". */
+  basePath: string;
+  /** Primary app origin, e.g. "https://example.com" — for building callback URLs. */
+  origin: string;
+  /** Relying-party display name. */
+  rpName: string;
+  /** App signing secret — derive your own keys from it (don't reuse verbatim). */
+  secret: string;
+  /** Whether an email passes the configured allow-list. */
+  isEmailAllowed(email: string): boolean;
+  /** Finish a login for an already-authenticated email: enforce the allow-list,
+   *  upsert the (verified) user, optionally link an OAuth identity, open a
+   *  session, set cookies, emit audit events, and return a redirect Response. */
+  completeLogin(input: CompleteLoginInput): Promise<Response>;
+}
+
+export interface CompleteLoginInput {
+  /** The provider-verified email. */
+  email: string;
+  request: Request;
+  /** Audit `login` method label, e.g. "oauth:google". */
+  method: string;
+  /** Value for the `pl_last_method` UI-hint cookie, if applicable. */
+  lastMethod?: "passkey" | "email" | "google" | "github";
+  /** Link this provider identity to the account (first link emits `oauth_linked`). */
+  oauth?: { provider: string; providerAccountId: string };
+  /** Where to send the browser on success. Default `${origin}/?auth=ok`. */
+  redirectTo?: string;
+  /** Extra response headers to include (e.g. to clear a state cookie). */
+  headers?: Headers;
 }
 
 // ---- Result / error types --------------------------------------------------

@@ -40,6 +40,8 @@ No password hashing, no OAuth-app dance required, no owner who can change the te
   with an optional **new-device email alert** — queryable via `GET /audit`
 - 🔌 Pluggable **storage** (D1 · SQLite · Postgres · KV) and **email**
   (Cloudflare Email · Resend · SMTP · Mailgun)
+- 🔓 Optional, off-by-default **OAuth** (Google + GitHub) as a separate plugin —
+  a convenience bootstrap, not a phishing-resistant factor
 - 🌐 Optional **forward-auth gateway** for Caddy / nginx / Traefik — protect any
   self-hosted service with zero per-service code
 
@@ -82,7 +84,8 @@ passkey. Everything above nudges in that direction on purpose. See
 | `@fullstacktechnyc/passwordless-storage-sql` | ✅ built | D1 · `node:sqlite` · `bun:sqlite` · **Postgres** drivers |
 | `@fullstacktechnyc/passwordless-email` | ✅ built | Cloudflare Email · Resend · Mailgun |
 | `@fullstacktechnyc/passwordless-email-smtp` | ✅ built | SMTP (nodemailer), Node-only |
-| `@fullstacktechnyc/passwordless-react` | ✅ built | `<AuthGate>` · `<PasswordlessLogin>` · `<TwoFactorSetup>` · `<OtpInput>` · `useAuth()` · headless `./client` |
+| `@fullstacktechnyc/passwordless-react` | ✅ built | `<AuthGate>` · `<PasswordlessLogin>` · `<TwoFactorSetup>` · `<OtpInput>` · `<OAuthButtons>` · `useAuth()` · headless `./client` |
+| `@fullstacktechnyc/passwordless-oauth` | ✅ built | **Optional** OAuth login — Google + GitHub, dependency-free |
 | `@fullstacktechnyc/passwordless-gateway` | ✅ built | Caddy/nginx/Traefik forward-auth server |
 | `@fullstacktechnyc/passwordless-cli` | ✅ built | `passwordless-auth init` · `secret` · `schema` |
 
@@ -161,6 +164,59 @@ import { TwoFactorSetup } from "@fullstacktechnyc/passwordless-react";
 Both are also usable headlessly via the client: `enrollTotp()`,
 `confirmTotpEnrollment(code)`, `verifyOtp(code)`, `verifyTotp(code)`,
 `resendOtp()`, plus the standalone `encodeQr()` / `qrToSvg()` helpers.
+
+## OAuth (optional): Google + GitHub
+
+> **This is a convenience, not a security upgrade.** OAuth reintroduces the one
+> thing the core deliberately drops — a **third-party app registration** and a
+> dependency on the provider's availability — so it ships as a **separate,
+> off-by-default** package and is **not phishing-resistant**. Passkeys remain the
+> recommended factor; treat "Sign in with Google/GitHub" like magic-link: a
+> friendly bootstrap. It's still dependency-free (just `fetch` + WebCrypto).
+
+Mount the plugin on core (the **only** wiring needed — it adds `/oauth/*`):
+
+```ts
+import { createAuth } from "@fullstacktechnyc/passwordless-core";
+import { oauthPlugin, googleOAuth, githubOAuth } from "@fullstacktechnyc/passwordless-oauth";
+
+const auth = createAuth({
+  storage, email, secret: env.AUTH_SECRET,
+  rpID: "example.com", rpName: "Example", origin: "https://example.com",
+  magicLink: { from: "auth@example.com" },
+  plugins: [
+    oauthPlugin({
+      providers: [
+        googleOAuth({ clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET,
+          redirectUri: "https://example.com/api/auth/oauth/google/callback" }),
+        githubOAuth({ clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET,
+          redirectUri: "https://example.com/api/auth/oauth/github/callback" }),
+      ],
+    }),
+  ],
+});
+```
+
+Add the buttons (or call `client.startOAuth("google")` yourself):
+
+```tsx
+import { OAuthButtons } from "@fullstacktechnyc/passwordless-react";
+<OAuthButtons client={client} providers={["google", "github"]} />
+// …or fold them into the login card:
+<PasswordlessLogin client={client} appName="Example" oauthProviders={["google", "github"]} />
+```
+
+**Registering the apps** (the redirect URI must match **exactly**):
+
+- **Google** — [Cloud Console](https://console.cloud.google.com/apis/credentials) → *Create OAuth client ID* → *Web application*. Authorized redirect URI: `https://example.com/api/auth/oauth/google/callback`. Copy the client ID/secret into `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
+- **GitHub** — *Settings → Developer settings → [OAuth Apps](https://github.com/settings/developers) → New OAuth App*. Authorization callback URL: `https://example.com/api/auth/oauth/github/callback`. Copy the client ID/secret into `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`.
+
+**How it stays safe:** the flow uses a signed, encrypted state cookie (CSRF) plus
+**PKCE** (Google), and **only trusts a provider-verified email** (Google's
+`email_verified`, GitHub's primary *verified* address) — which is what makes
+auto-linking to an existing passkey/magic-link account safe. Your `allowedEmails`
+gate still applies. Every OAuth sign-in records a `login` (method `oauth:google`
+/ `oauth:github`) audit event, and the first link records `oauth_linked`.
 
 ## Known limitations
 

@@ -91,6 +91,10 @@ export interface PasswordlessClient {
   /** The method the user last signed in with on this browser, from the server's
    *  `pl_last_method` hint cookie — or null. A UI hint only. */
   getLastMethod(): LastMethod | null;
+  /** Begin an OAuth sign-in by redirecting the browser to the provider (requires
+   *  the OAuth plugin mounted server-side). `returnTo` is a same-origin path to
+   *  land on afterward. Navigates away; does not resolve. */
+  startOAuth(provider: "google" | "github" | (string & {}), opts?: { returnTo?: string }): void;
   /** Register a passkey on the currently-authenticated account. */
   registerPasskey(deviceName?: string): Promise<{ credentialId: string }>;
   /** List the authenticated user's passkeys. */
@@ -175,6 +179,12 @@ export function createClient(opts: { basePath?: string } = {}): PasswordlessClie
     getLastMethod() {
       const v = readCookie("pl_last_method");
       return v === "passkey" || v === "email" || v === "google" || v === "github" ? v : null;
+    },
+    startOAuth(provider, opts) {
+      if (typeof window === "undefined") return;
+      const url = new URL(`${base}/oauth/${encodeURIComponent(provider)}/start`, window.location.origin);
+      if (opts?.returnTo) url.searchParams.set("returnTo", opts.returnTo);
+      window.location.assign(url.toString());
     },
     async registerPasskey(deviceName) {
       const { options, challengeId } = await call<{

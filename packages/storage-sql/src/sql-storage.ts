@@ -2,6 +2,7 @@
 import type {
   AuthEvent,
   Credential,
+  OAuthAccount,
   Session,
   StorageAdapter,
   TotpSecret,
@@ -77,6 +78,12 @@ export function createSqlStorage(driver: SqlDriver): SqlStorage {
     detail: r.detail ? JSON.parse(r.detail) : null,
     ip: r.ip ?? null,
     userAgent: r.user_agent ?? null,
+    createdAt: n(r.created_at),
+  });
+  const toOAuthAccount = (r: any): OAuthAccount => ({
+    provider: r.provider,
+    providerAccountId: r.provider_account_id,
+    userId: r.user_id,
     createdAt: n(r.created_at),
   });
 
@@ -276,6 +283,33 @@ export function createSqlStorage(driver: SqlDriver): SqlStorage {
     },
     async deleteAuthEventsBefore(before: number) {
       await driver.run(`DELETE FROM pa_auth_events WHERE created_at < ?`, [before]);
+    },
+
+    // oauth identity links
+    async linkOAuthAccount(a: OAuthAccount) {
+      await driver.run(
+        `INSERT INTO pa_oauth_accounts (provider, provider_account_id, user_id, created_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(provider, provider_account_id) DO UPDATE SET user_id = excluded.user_id`,
+        [a.provider, a.providerAccountId, a.userId, a.createdAt],
+      );
+    },
+    async getOAuthAccount(provider: string, providerAccountId: string) {
+      const r = await driver.get(
+        `SELECT * FROM pa_oauth_accounts WHERE provider = ? AND provider_account_id = ?`,
+        [provider, providerAccountId],
+      );
+      return r ? toOAuthAccount(r) : null;
+    },
+    async getOAuthAccountsByUser(userId: string) {
+      const rows = await driver.all(`SELECT * FROM pa_oauth_accounts WHERE user_id = ?`, [userId]);
+      return rows.map(toOAuthAccount);
+    },
+    async unlinkOAuthAccount(provider: string, providerAccountId: string) {
+      await driver.run(
+        `DELETE FROM pa_oauth_accounts WHERE provider = ? AND provider_account_id = ?`,
+        [provider, providerAccountId],
+      );
     },
   };
 }

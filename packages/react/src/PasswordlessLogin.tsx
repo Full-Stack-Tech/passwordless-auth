@@ -2,6 +2,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { isPasskeyCancellation, type LastMethod, type PasswordlessClient } from "./client.js";
 import { OtpInput } from "./OtpInput.js";
+import { OAuthButtons } from "./OAuthButtons.js";
 
 export interface PasswordlessLoginProps {
   client: PasswordlessClient;
@@ -31,6 +32,11 @@ export interface PasswordlessLoginProps {
    *  autofill for eligible devices — no modal, nothing for ineligible ones.
    *  Default true. */
   enablePasskeyAutofill?: boolean;
+  /** Show "Continue with …" OAuth buttons for these providers (requires the
+   *  OAuth plugin mounted server-side). Omit to hide OAuth entirely. */
+  oauthProviders?: Array<"google" | "github">;
+  /** Same-origin path OAuth returns to after signing in. */
+  oauthReturnTo?: string;
 }
 
 type View = "email" | "sent" | "otp";
@@ -168,14 +174,17 @@ export function PasswordlessLogin(props: PasswordlessLoginProps) {
         {view === "email" && (
           <>
             {showPrimaryPasskey && (
-              <>
-                <button style={{ ...S.button, background: accent, color: "#fff" }} onClick={onPasskey} disabled={busy}>
-                  <KeyIcon /> Sign in with a passkey
-                  {lastMethod === "passkey" && <span style={S.badge}>last used</span>}
-                </button>
-                <div style={S.or}>or</div>
-              </>
+              <button style={{ ...S.button, background: accent, color: "#fff" }} onClick={onPasskey} disabled={busy}>
+                <KeyIcon /> Sign in with a passkey
+                {lastMethod === "passkey" && <span style={S.badge}>last used</span>}
+              </button>
             )}
+            {props.oauthProviders && props.oauthProviders.length > 0 && (
+              <div style={{ marginTop: showPrimaryPasskey ? 10 : 0 }}>
+                <OAuthButtons client={props.client} providers={props.oauthProviders} returnTo={props.oauthReturnTo} />
+              </div>
+            )}
+            {(showPrimaryPasskey || (props.oauthProviders && props.oauthProviders.length > 0)) && <div style={S.or}>or</div>}
             <form onSubmit={onSendLink}>
               <input
                 style={S.input}

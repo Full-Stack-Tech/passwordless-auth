@@ -26,7 +26,7 @@ import {
   redeemRecoveryCode,
 } from "./recovery.js";
 import { AuthError } from "./types.js";
-import type { AuthConfig, Session, User } from "./types.js";
+import type { AuthConfig, AuthPlugin, CompleteLoginInput, PluginContext, PluginRoute, Session, User } from "./types.js";
 import { consumeVerification, issueVerification } from "./verification.js";
 import { noteLogin, recordEvent, type AuditContext, type AuditSettings, type RequestContext } from "./audit.js";
 
@@ -37,7 +37,7 @@ import { noteLogin, recordEvent, type AuditContext, type AuditSettings, type Req
 const OTP_COOKIE = "pl_otp";
 const LAST_METHOD_COOKIE = "pl_last_method";
 
-interface ResolvedConfig extends Required<Omit<AuthConfig, "cookie" | "session" | "magicLink" | "otp" | "rateLimit" | "passkey" | "recovery" | "allowedEmails" | "audit" | "onSignUp">> {
+interface ResolvedConfig extends Required<Omit<AuthConfig, "cookie" | "session" | "magicLink" | "otp" | "rateLimit" | "passkey" | "recovery" | "allowedEmails" | "audit" | "plugins" | "onSignUp">> {
   basePath: string;
   cookieName: string;
   cookieDomain?: string;
@@ -57,6 +57,7 @@ interface ResolvedConfig extends Required<Omit<AuthConfig, "cookie" | "session" 
   recoveryCount: number;
   allowedEmails?: string[];
   audit: AuditSettings;
+  plugins: AuthPlugin[];
   onSignUp?: (user: User) => void | Promise<void>;
 }
 
@@ -155,8 +156,15 @@ async function dispatch(route: string, request: Request, url: URL, cfg: Resolved
     case "POST /totp/enroll/verify":
       return handleTotpEnrollVerify(request, cfg);
 
-    default:
+    default: {
+      // Built-in routes miss → give registered plugins a chance (e.g. OAuth's
+      // /oauth/*). Plugin routes never shadow core routes since they run last.
+      const matched = matchPluginRoute(cfg.plugins, request.method.toUpperCase(), route);
+      if (matched) {
+        return matched.route.handler({ request, url, params: matched.params, plugin: pluginContext(cfg) });
+      }
       return json({ error: "not_found", message: "Unknown auth route." }, 404);
+    }
   }
 }
 
@@ -655,6 +663,93 @@ function reqCtx(request: Request): RequestContext {
   return { ip: clientIp(request), userAgent: request.headers.get("user-agent") };
 }
 
+// ---- plugin seam -----------------------------------------------------------
+
+// Match a plugin route ("METHOD /a/:b/c") against the incoming path, capturing
+// any `:param` segments.
+function matchPluginRoute(
+  plugins: AuthPlugin[],
+  method: string,
+  route: string,
+): { route: PluginRoute; params: Record<string, string> } | null {
+  for (const plugin of plugins) {
+    for (const r of plugin.routes) {
+      if (r.method.toUpperCase() !== method) continue;
+      const params = matchPath(r.path, route);
+      if (params) return { route: r, params };
+    }
+  }
+  return null;
+}
+
+function matchPath(pattern: string, path: string): Record<string, string> | null {
+  const pp = pattern.split("/").filter(Boolean);
+  const ap = path.split("/").filter(Boolean);
+  if (pp.length !== ap.length) return null;
+  const params: Record<string, string> = {};
+  for (let i = 0; i < pp.length; i++) {
+    const seg = pp[i]!;
+    const val = ap[i]!;
+    if (seg.startsWith(":")) params[seg.slice(1)] = decodeURIComponent(val);
+    else if (seg !== val) return null;
+  }
+  return params;
+}
+
+function pluginContext(cfg: ResolvedConfig): PluginContext {
+  return {
+    storage: cfg.storage,
+    basePath: cfg.basePath,
+    origin: primaryOrigin(cfg),
+    rpName: cfg.rpName,
+    secret: cfg.secret,
+    isEmailAllowed: (email) => isEmailAllowed(email.trim().toLowerCase(), cfg.allowedEmails),
+    completeLogin: (input) => completeLogin(cfg, input),
+  };
+}
+
+// Finish a login a plugin has already authenticated. Every account-touching step
+// (allow-list, user upsert, identity link, session, cookies, audit) lives here so
+// a plugin can't bypass core's guarantees.
+async function completeLogin(cfg: ResolvedConfig, input: CompleteLoginInput): Promise<Response> {
+  const appOrigin = primaryOrigin(cfg);
+  const email = input.email.trim().toLowerCase();
+  if (!isValidEmail(email)) return redirect(`${appOrigin}/?auth=error`);
+  if (!isEmailAllowed(email, cfg.allowedEmails)) return redirect(`${appOrigin}/?auth=denied`);
+
+  const user = await upsertUser(cfg, email);
+
+  // Link the provider identity; first link emits `oauth_linked`. No-ops when the
+  // storage adapter doesn't implement the optional OAuth methods.
+  if (input.oauth && cfg.storage.linkOAuthAccount && cfg.storage.getOAuthAccount) {
+    const existing = await cfg.storage.getOAuthAccount(input.oauth.provider, input.oauth.providerAccountId);
+    if (!existing) {
+      await cfg.storage.linkOAuthAccount({ ...input.oauth, userId: user.id, createdAt: Date.now() });
+      await recordEvent(auditCtx(cfg), {
+        userId: user.id,
+        type: "oauth_linked",
+        detail: { provider: input.oauth.provider },
+        ...reqCtx(input.request),
+      });
+    }
+  }
+
+  const { token } = await createSession(cfg.storage, {
+    userId: user.id,
+    mfaSatisfied: true, // the provider is the factor; no email OTP to the same inbox
+    ip: clientIp(input.request),
+    userAgent: input.request.headers.get("user-agent"),
+    ttlMs: cfg.sessionTtlMs,
+  });
+  const headers = input.headers ?? new Headers();
+  appendSessionCookie(headers, cfg, token);
+  if (input.lastMethod) appendLastMethodCookie(headers, cfg, input.lastMethod);
+  await noteLogin(auditCtx(cfg), user, reqCtx(input.request), input.method);
+
+  headers.set("Location", input.redirectTo ?? `${appOrigin}/?auth=ok`);
+  return new Response(null, { status: 302, headers });
+}
+
 async function readJson(request: Request): Promise<Record<string, unknown>> {
   try {
     const data = await request.json();
@@ -710,6 +805,7 @@ function resolveConfig(c: AuthConfig): ResolvedConfig {
     allowedEmails: c.allowedEmails,
     revealAllowlistDenial: c.revealAllowlistDenial ?? false,
     rememberLoginMethod: c.rememberLoginMethod ?? true,
+    plugins: c.plugins ?? [],
     audit: {
       enabled: c.audit?.enabled ?? true,
       onEvent: c.audit?.onEvent,
