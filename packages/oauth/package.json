@@ -1,0 +1,58 @@
+{
+  "name": "@fullstacktechnyc/passwordless-oauth",
+  "version": "1.2.1",
+  "description": "Optional, off-by-default OAuth login plugin for @fullstacktechnyc/passwordless-core — Google (OIDC) + GitHub. Dependency-free (fetch + WebCrypto).",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@fullstacktechnyc/passwordless-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@fullstacktechnyc/passwordless-core": "workspace:*",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2"
+  },
+  "author": "Full Stack Tech LLC",
+  "homepage": "https://github.com/Full-Stack-Tech/passwordless-auth#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Full-Stack-Tech/passwordless-auth.git",
+    "directory": "packages/oauth"
+  },
+  "bugs": {
+    "url": "https://github.com/Full-Stack-Tech/passwordless-auth/issues"
+  },
+  "keywords": [
+    "authentication",
+    "auth",
+    "passwordless",
+    "oauth",
+    "oidc",
+    "google",
+    "github",
+    "sign-in",
+    "self-hosted"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

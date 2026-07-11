@@ -7,12 +7,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Fresh build so dist/ is current (dist is gitignored; files:["dist"] ships it).
-for p in core storage-sql email email-smtp react gateway cli; do
+for p in core storage-sql email email-smtp react oauth gateway cli; do
   ( cd "packages/$p" && bunx tsup >/dev/null && [ "$p" = "gateway" ] && bun run build:client >/dev/null || true )
 done
 
-# Dependency order: core first, then adapters/react, then gateway, then cli.
-ORDER="core storage-sql email email-smtp react gateway cli"
+# Dependency order: core first, then adapters/react/oauth, then gateway, then cli.
+ORDER="core storage-sql email email-smtp react oauth gateway cli"
 
 for p in $ORDER; do
   echo "── publishing @fullstacktechnyc/passwordless-$p ──"
