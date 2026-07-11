@@ -7,6 +7,7 @@ import type {
   Credential,
   EmailAdapter,
   EmailMessage,
+  OAuthAccount,
   Session,
   StorageAdapter,
   TotpSecret,
@@ -150,6 +151,21 @@ export class MemoryStorage implements StorageAdapter {
   }
   async deleteAuthEventsBefore(before: number) {
     this.authEvents = this.authEvents.filter((e) => e.createdAt >= before);
+  }
+
+  oauthAccounts: OAuthAccount[] = [];
+  async linkOAuthAccount(a: OAuthAccount) {
+    this.oauthAccounts = this.oauthAccounts.filter((x) => !(x.provider === a.provider && x.providerAccountId === a.providerAccountId));
+    this.oauthAccounts.push(a);
+  }
+  async getOAuthAccount(provider: string, providerAccountId: string) {
+    return this.oauthAccounts.find((x) => x.provider === provider && x.providerAccountId === providerAccountId) ?? null;
+  }
+  async getOAuthAccountsByUser(userId: string) {
+    return this.oauthAccounts.filter((x) => x.userId === userId);
+  }
+  async unlinkOAuthAccount(provider: string, providerAccountId: string) {
+    this.oauthAccounts = this.oauthAccounts.filter((x) => !(x.provider === provider && x.providerAccountId === providerAccountId));
   }
 }
 

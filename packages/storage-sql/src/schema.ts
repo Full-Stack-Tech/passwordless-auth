@@ -82,6 +82,15 @@ CREATE TABLE IF NOT EXISTS pa_auth_events (
   created_at BIGINT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS pa_auth_events_user ON pa_auth_events (user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS pa_oauth_accounts (
+  provider TEXT NOT NULL,
+  provider_account_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  created_at BIGINT NOT NULL,
+  PRIMARY KEY (provider, provider_account_id)
+);
+CREATE INDEX IF NOT EXISTS pa_oauth_accounts_user ON pa_oauth_accounts (user_id);
 `;
 
 /** Individual statements, for drivers that execute one at a time. */

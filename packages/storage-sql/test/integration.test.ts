@@ -111,6 +111,22 @@ describe("SQL storage — full flow", () => {
     expect((await storage.listAuthEvents!(user.id)).length).toBe(0);
   });
 
+  test("oauth account links persist, resolve, and unlink", async () => {
+    const { storage } = await setup();
+    const user = await storage.createUser({ id: "u-oauth", email: "oauth@example.com", emailVerified: true, totpEnabled: false });
+
+    await storage.linkOAuthAccount!({ provider: "google", providerAccountId: "sub-1", userId: user.id, createdAt: Date.now() });
+    expect((await storage.getOAuthAccount!("google", "sub-1"))?.userId).toBe(user.id);
+    expect((await storage.getOAuthAccountsByUser!(user.id)).map((a) => a.provider)).toEqual(["google"]);
+
+    // Re-linking the same identity is idempotent (composite PK upsert).
+    await storage.linkOAuthAccount!({ provider: "google", providerAccountId: "sub-1", userId: user.id, createdAt: Date.now() });
+    expect((await storage.getOAuthAccountsByUser!(user.id)).length).toBe(1);
+
+    await storage.unlinkOAuthAccount!("google", "sub-1");
+    expect(await storage.getOAuthAccount!("google", "sub-1")).toBeNull();
+  });
+
   test("rate limiting trips after the configured max", async () => {
     const { auth } = await setup();
     let last: Response | null = null;
