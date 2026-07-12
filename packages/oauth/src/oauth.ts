@@ -21,6 +21,7 @@ interface FlowState {
   p: string; // provider id
   s: string; // CSRF state
   v?: string; // PKCE code_verifier
+  n?: string; // OIDC nonce (id_token binding)
   r?: string; // same-origin returnTo path
 }
 
@@ -46,8 +47,9 @@ async function handleStart(byId: Map<string, OAuthProvider>, ctx: PluginRouteCon
 
   const state = randomToken(16);
   const verifier = provider.pkce ? randomToken(32) : undefined;
+  const nonce = provider.nonce ? randomToken(16) : undefined;
   const returnTo = safeReturnTo(ctx.url.searchParams.get("returnTo"));
-  const sealed = await seal(ctx.plugin.secret, { p: provider.id, s: state, v: verifier, r: returnTo });
+  const sealed = await seal(ctx.plugin.secret, { p: provider.id, s: state, v: verifier, n: nonce, r: returnTo });
 
   const authorize = new URL(provider.authorizeUrl);
   authorize.searchParams.set("client_id", provider.clientId);
@@ -55,6 +57,7 @@ async function handleStart(byId: Map<string, OAuthProvider>, ctx: PluginRouteCon
   authorize.searchParams.set("response_type", "code");
   authorize.searchParams.set("scope", provider.scope);
   authorize.searchParams.set("state", state);
+  if (nonce) authorize.searchParams.set("nonce", nonce);
   if (verifier) {
     authorize.searchParams.set("code_challenge", await pkceChallenge(verifier));
     authorize.searchParams.set("code_challenge_method", "S256");
@@ -101,7 +104,7 @@ async function handleCallback(byId: Map<string, OAuthProvider>, ctx: PluginRoute
     return errorRedirect(ctx.plugin, "error", clear);
   }
 
-  const identity = await provider.resolveIdentity(tokens);
+  const identity = await provider.resolveIdentity(tokens, { nonce: flow.n });
   if (!identity || !identity.email) return errorRedirect(ctx.plugin, "error", clear);
 
   return ctx.plugin.completeLogin({

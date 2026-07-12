@@ -43,22 +43,90 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-// Stand in for Google's token + userinfo endpoints.
-function mockGoogle(userinfo: { sub?: string; email?: string; email_verified?: boolean }) {
+// ---- RS256 id_token test signer ---------------------------------------------
+// Google returns a signed id_token and publishes its public key at a JWKS URL.
+// We mint an RSA keypair per test, sign a JWT, and serve the matching JWKS so
+// the provider's real signature + claim checks run end-to-end. Each keypair gets
+// a fresh `kid` — the JWKS cache is process-global and keyed by URL, so a stable
+// kid would let one test's key mask the next (and exercises key rotation).
+let kidCounter = 0;
+
+function b64url(bytes: Uint8Array): string {
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function b64urlJson(obj: unknown): string {
+  return b64url(new TextEncoder().encode(JSON.stringify(obj)));
+}
+
+async function signIdToken(privateKey: CryptoKey, kid: string, claims: Record<string, unknown>): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = { iss: "https://accounts.google.com", aud: "cid", iat: now, exp: now + 3600, ...claims };
+  const signingInput = `${b64urlJson({ alg: "RS256", typ: "JWT", kid })}.${b64urlJson(payload)}`;
+  const sig = await crypto.subtle.sign(
+    "RSASSA-PKCS1-v1_5",
+    privateKey,
+    new TextEncoder().encode(signingInput),
+  );
+  return `${signingInput}.${b64url(new Uint8Array(sig))}`;
+}
+
+// Stand in for Google's token + JWKS endpoints. `claims` are merged into the
+// signed id_token (e.g. nonce, sub, email, email_verified). Pass a `tamper`
+// hook to corrupt the returned id_token and exercise signature rejection.
+async function mockGoogle(
+  claims: Record<string, unknown>,
+  opts: { tamperToken?: (t: string) => string } = {},
+) {
+  const kid = `test-key-${++kidCounter}`;
+  const kp = (await crypto.subtle.generateKey(
+    { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+    true,
+    ["sign", "verify"],
+  )) as CryptoKeyPair;
+  const jwk = (await crypto.subtle.exportKey("jwk", kp.publicKey)) as JsonWebKey;
+  const jwks = { keys: [{ ...jwk, kid, use: "sig", alg: "RS256" }] };
+
   globalThis.fetch = (async (input: Request | string | URL) => {
     const u = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     if (u.includes("oauth2.googleapis.com/token")) {
-      return new Response(JSON.stringify({ access_token: "at-123", token_type: "Bearer" }), { headers: { "content-type": "application/json" } });
+      let idToken = await signIdToken(kp.privateKey, kid, claims);
+      if (opts.tamperToken) idToken = opts.tamperToken(idToken);
+      return new Response(JSON.stringify({ access_token: "at-123", id_token: idToken, token_type: "Bearer" }), {
+        headers: { "content-type": "application/json" },
+      });
     }
-    if (u.includes("openidconnect.googleapis.com/v1/userinfo")) {
-      return new Response(JSON.stringify(userinfo), { headers: { "content-type": "application/json" } });
+    if (u.includes("googleapis.com/oauth2/v3/certs")) {
+      return new Response(JSON.stringify(jwks), { headers: { "content-type": "application/json" } });
     }
     throw new Error(`unexpected fetch: ${u}`);
   }) as typeof fetch;
 }
 
+// Run the full start→callback flow and return the callback response. The nonce
+// the provider sent on authorize is echoed into the signed id_token so the
+// binding check passes (unless the test overrides `nonce` in `claims`).
+async function runGoogleFlow(
+  auth: ReturnType<typeof makeAuth>["auth"],
+  claims: Record<string, unknown>,
+  opts: { tamperToken?: (t: string) => string; overrideNonce?: string | null } = {},
+): Promise<Response> {
+  // First mock without a bound nonce so we can read the sent nonce from authorize.
+  await mockGoogle({});
+  const start = await auth.handler(req("/api/auth/oauth/google/start"));
+  const loc = new URL(start!.headers.get("location")!);
+  const state = loc.searchParams.get("state")!;
+  const sentNonce = loc.searchParams.get("nonce")!;
+  const stateCookie = `pl_oauth_google=${cookieFrom(start!, "pl_oauth_google")}`;
+
+  const nonce = opts.overrideNonce === undefined ? sentNonce : opts.overrideNonce;
+  await mockGoogle({ ...(nonce === null ? {} : { nonce }), ...claims }, { tamperToken: opts.tamperToken });
+  return (await auth.handler(req(`/api/auth/oauth/google/callback?code=abc&state=${state}`, { cookie: stateCookie })))!;
+}
+
 describe("oauth engine (google)", () => {
-  test("start redirects to Google with PKCE + state, and seals a cookie", async () => {
+  test("start redirects to Google with PKCE + nonce + state, and seals a cookie", async () => {
     const { auth } = makeAuth();
     const res = await auth.handler(req("/api/auth/oauth/google/start"));
     expect(res!.status).toBe(302);
@@ -68,58 +136,83 @@ describe("oauth engine (google)", () => {
     expect(loc.searchParams.get("redirect_uri")).toBe(REDIRECT);
     expect(loc.searchParams.get("code_challenge_method")).toBe("S256");
     expect(loc.searchParams.get("code_challenge")).toBeTruthy();
+    expect(loc.searchParams.get("nonce")).toBeTruthy();
     expect(loc.searchParams.get("state")).toBeTruthy();
     expect(cookieFrom(res!, "pl_oauth_google")).toBeTruthy();
   });
 
-  test("full callback links the account and opens a session", async () => {
+  test("full callback verifies the id_token, links the account, and opens a session", async () => {
     const { auth, storage } = makeAuth();
-    mockGoogle({ sub: "google-sub-1", email: "allowed@example.com", email_verified: true });
-
-    const start = await auth.handler(req("/api/auth/oauth/google/start"));
-    const state = new URL(start!.headers.get("location")!).searchParams.get("state")!;
-    const stateCookie = `pl_oauth_google=${cookieFrom(start!, "pl_oauth_google")}`;
-
-    const cb = await auth.handler(req(`/api/auth/oauth/google/callback?code=abc&state=${state}`, { cookie: stateCookie }));
-    expect(cb!.status).toBe(302);
-    expect(cb!.headers.get("location")).toContain("auth=ok");
+    const cb = await runGoogleFlow(auth, { sub: "google-sub-1", email: "allowed@example.com", email_verified: true });
+    expect(cb.status).toBe(302);
+    expect(cb.headers.get("location")).toContain("auth=ok");
 
     // Session cookie set → authenticated; identity linked.
-    const session = cookieFrom(cb!, "pl_session");
+    const session = cookieFrom(cb, "pl_session");
     const me = await auth.handler(req("/api/auth/session", { cookie: `pl_session=${session}` }));
     expect(await me!.json()).toMatchObject({ authenticated: true, user: { email: "allowed@example.com" } });
     const link = await storage.getOAuthAccount!("google", "google-sub-1");
     expect(link?.userId).toBeTruthy();
-    expect(cookieFrom(cb!, "pl_last_method")).toBe("google");
+    expect(cookieFrom(cb, "pl_last_method")).toBe("google");
   });
 
   test("a wrong state is rejected (CSRF)", async () => {
     const { auth } = makeAuth();
-    mockGoogle({ sub: "s", email: "allowed@example.com", email_verified: true });
+    await mockGoogle({ sub: "s", email: "allowed@example.com", email_verified: true });
     const start = await auth.handler(req("/api/auth/oauth/google/start"));
     const stateCookie = `pl_oauth_google=${cookieFrom(start!, "pl_oauth_google")}`;
     const cb = await auth.handler(req("/api/auth/oauth/google/callback?code=abc&state=TAMPERED", { cookie: stateCookie }));
     expect(cb!.headers.get("location")).toContain("auth=error");
   });
 
+  test("a mismatched id_token nonce is rejected (replay/binding)", async () => {
+    const { auth } = makeAuth();
+    const cb = await runGoogleFlow(
+      auth,
+      { sub: "s", email: "allowed@example.com", email_verified: true },
+      { overrideNonce: "not-the-sent-nonce" },
+    );
+    expect(cb.headers.get("location")).toContain("auth=error");
+  });
+
+  test("a missing id_token nonce is rejected", async () => {
+    const { auth } = makeAuth();
+    const cb = await runGoogleFlow(
+      auth,
+      { sub: "s", email: "allowed@example.com", email_verified: true },
+      { overrideNonce: null },
+    );
+    expect(cb.headers.get("location")).toContain("auth=error");
+  });
+
+  test("a bad id_token signature is rejected", async () => {
+    const { auth } = makeAuth();
+    // Flip the last char of the signature segment so it no longer verifies.
+    const cb = await runGoogleFlow(
+      auth,
+      { sub: "s", email: "allowed@example.com", email_verified: true },
+      {
+        tamperToken: (t) => {
+          const parts = t.split(".");
+          const sig = parts[2]!;
+          parts[2] = (sig.slice(0, -1) + (sig.endsWith("A") ? "B" : "A"));
+          return parts.join(".");
+        },
+      },
+    );
+    expect(cb.headers.get("location")).toContain("auth=error");
+  });
+
   test("an unverified provider email is refused", async () => {
     const { auth } = makeAuth();
-    mockGoogle({ sub: "s", email: "allowed@example.com", email_verified: false });
-    const start = await auth.handler(req("/api/auth/oauth/google/start"));
-    const state = new URL(start!.headers.get("location")!).searchParams.get("state")!;
-    const stateCookie = `pl_oauth_google=${cookieFrom(start!, "pl_oauth_google")}`;
-    const cb = await auth.handler(req(`/api/auth/oauth/google/callback?code=abc&state=${state}`, { cookie: stateCookie }));
-    expect(cb!.headers.get("location")).toContain("auth=error");
+    const cb = await runGoogleFlow(auth, { sub: "s", email: "allowed@example.com", email_verified: false });
+    expect(cb.headers.get("location")).toContain("auth=error");
   });
 
   test("an allow-list-blocked email is denied even with a verified identity", async () => {
     const { auth } = makeAuth();
-    mockGoogle({ sub: "s", email: "stranger@evil.com", email_verified: true });
-    const start = await auth.handler(req("/api/auth/oauth/google/start"));
-    const state = new URL(start!.headers.get("location")!).searchParams.get("state")!;
-    const stateCookie = `pl_oauth_google=${cookieFrom(start!, "pl_oauth_google")}`;
-    const cb = await auth.handler(req(`/api/auth/oauth/google/callback?code=abc&state=${state}`, { cookie: stateCookie }));
-    expect(cb!.headers.get("location")).toContain("auth=denied");
+    const cb = await runGoogleFlow(auth, { sub: "s", email: "stranger@evil.com", email_verified: true });
+    expect(cb.headers.get("location")).toContain("auth=denied");
   });
 });
 
