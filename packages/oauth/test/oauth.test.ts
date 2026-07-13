@@ -187,7 +187,10 @@ describe("oauth engine (google)", () => {
 
   test("a bad id_token signature is rejected", async () => {
     const { auth } = makeAuth();
-    // Flip the last char of the signature segment so it no longer verifies.
+    // Flip the FIRST char of the signature segment so it no longer verifies.
+    // (Not the last char: base64url's final char of a 256-byte signature carries
+    // only 2 significant bits — its low 4 bits are padding that atob discards, so
+    // A↔B there decodes to the same byte and wouldn't actually change the signature.)
     const cb = await runGoogleFlow(
       auth,
       { sub: "s", email: "allowed@example.com", email_verified: true },
@@ -195,7 +198,7 @@ describe("oauth engine (google)", () => {
         tamperToken: (t) => {
           const parts = t.split(".");
           const sig = parts[2]!;
-          parts[2] = (sig.slice(0, -1) + (sig.endsWith("A") ? "B" : "A"));
+          parts[2] = (sig[0] === "A" ? "B" : "A") + sig.slice(1);
           return parts.join(".");
         },
       },
