@@ -212,11 +212,15 @@ import { OAuthButtons } from "@fullstacktechnyc/passwordless-react";
 - **GitHub** — *Settings → Developer settings → [OAuth Apps](https://github.com/settings/developers) → New OAuth App*. Authorization callback URL: `https://example.com/api/auth/oauth/github/callback`. Copy the client ID/secret into `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`.
 
 **How it stays safe:** the flow uses a signed, encrypted state cookie (CSRF) plus
-**PKCE** (Google), and **only trusts a provider-verified email** (Google's
-`email_verified`, GitHub's primary *verified* address) — which is what makes
-auto-linking to an existing passkey/magic-link account safe. Your `allowedEmails`
-gate still applies. Every OAuth sign-in records a `login` (method `oauth:google`
-/ `oauth:github`) audit event, and the first link records `oauth_linked`.
+**PKCE** (Google). Google's identity comes from the OIDC **`id_token`**, whose
+RS256 signature is verified against Google's JWKS with `iss` / `aud` / `exp`
+checked and a per-flow **`nonce`** bound to it (replay protection) — all
+dependency-free via WebCrypto, no `jose`. It **only trusts a provider-verified
+email** (Google's `id_token` `email_verified`, GitHub's primary *verified*
+address) — which is what makes auto-linking to an existing passkey/magic-link
+account safe. Your `allowedEmails` gate still applies. Every OAuth sign-in records
+a `login` (method `oauth:google` / `oauth:github`) audit event, and the first link
+records `oauth_linked`.
 
 ## Known limitations
 
